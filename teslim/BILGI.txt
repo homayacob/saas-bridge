@@ -1,0 +1,10 @@
+Takım adı: Hazırız (Takım 09/23) · Ürün/marka: Hoelia
+
+Canlı URL: https://scanning-percent-transportation-mistress.trycloudflare.com
+Repo: https://github.com/homayacob/saas-bridge
+
+Tek cümle: Türkiye'deki orta ölçekli online perakendecilerin kategori ekipleri için bir B2B SaaS'ız; her ürün linkini dakikalar içinde canlı rakip fiyat/stok, kaynaklı müşteri sesi, güncel haber bağlamı ve şeffaf bir fiyat önerisiyle satışa hazır bir Satış Kiti'ne (metin, görsel, video, PDF) çeviriyoruz.
+
+Akış: Wiro (LLM gateway; ürün kimliği, kaynak seçimi, teklif çıkarma, müşteri sesi, haber analizi, metin, ethos/pathos/logos hikâyesi) yönetir · Scrape.do (ürün sayfası, Akakçe satıcı listesi, yorum ve soru-cevap sayfaları, Google News) her istekte canlı veri getirir · fal (gerçek fotoğraftan kullanım sahnesi ve hikâye görselleri, Seedance ile 6 sn video, kanal başına video varyantları) içerik üretir.
+
+Klasörler: Veriler/ (Scrape.do örnek çıktıları — KVKK temizlenmiş, 15 Satış Kiti PDF'i, kit JSON) · Medya/ (fal görselleri, videolar, altyazı SRT, alt metin; tanıtım ve canlı demo videoları) · Repo/ (GitHub linki + zip) · Sunum/ (sunum dosyası ve 3 dk sunum videosu) · qr-hoelia.png (canlı site QR).

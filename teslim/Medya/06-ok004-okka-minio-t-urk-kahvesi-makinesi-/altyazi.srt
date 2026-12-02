@@ -1,0 +1,11 @@
+1
+00:00:00,000 --> 00:00:02,000
+Taşma yok, 4 fincan hazır!
+
+2
+00:00:02,000 --> 00:00:04,000
+3299 TL’de stokta daha ucuz yok
+
+3
+00:00:04,000 --> 00:00:06,000
+Arzum +1 yıl ücretsiz ek garanti

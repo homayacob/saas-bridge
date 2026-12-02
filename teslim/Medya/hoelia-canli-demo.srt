@@ -1,0 +1,96 @@
+1
+00:00:00,850 --> 00:00:05,614
+Hoelia, bir ürün linkini dakikalar içinde satışa hazır bir kite çevirir.
+
+2
+00:00:05,664 --> 00:00:08,492
+Kategori ekipleri ve küçük satıcılar için.
+
+3
+00:00:09,044 --> 00:00:12,449
+Sonra ürün linkini yapıştırıp kiti başlatırsınız.
+
+4
+00:00:14,874 --> 00:00:17,028
+Ajan şu an canlı çalışıyor.
+
+5
+00:00:17,078 --> 00:00:21,818
+Scrape.do ürün sayfasını, rakipleri, yorumları ve haberleri tarar.
+
+6
+00:00:21,868 --> 00:00:25,541
+Wiro hangi kaynağa bakacağını saniyeler içinde seçer.
+
+7
+00:00:26,092 --> 00:00:30,566
+Yaklaşık bir dakikada kit hazır: üç sorunun cevabı tek ekranda.
+
+8
+00:00:31,600 --> 00:00:37,798
+Cam kutu fiyat motoru, stokta olmayan rakibi çıkarır ve en ucuz stoklu fiyatı referans alır.
+
+9
+00:00:37,848 --> 00:00:42,359
+Komisyon ve marj hedefinizle hesaplar; her adımın formülü görünür.
+
+10
+00:00:42,409 --> 00:00:46,786
+Fiyat asla otomatik değişmez; son kararı siz verirsiniz.
+
+11
+00:00:47,337 --> 00:00:53,228
+Müşteri sesi: en çok övülenler, şikâyetler ve satın almadan önce sorulanlar.
+
+12
+00:00:53,278 --> 00:00:55,105
+Her satır kaynağına bağlı.
+
+13
+00:00:55,654 --> 00:00:58,584
+Metni, görseli ve videoyu kendisi üretir.
+
+14
+00:00:58,634 --> 00:01:04,509
+fal, gerçek ürün fotoğrafından altyazılı bir video yapar; ürün asla değiştirilmez.
+
+15
+00:01:05,060 --> 00:01:06,980
+Herkes için erişilebilir.
+
+16
+00:01:07,030 --> 00:01:10,933
+Görme engelliler için sesli asistan siteyi ve kiti okur.
+
+17
+00:01:10,983 --> 00:01:15,366
+İşitme engelliler için her videoda altyazı var; bu tanıtım da öyle.
+
+18
+00:01:15,916 --> 00:01:17,558
+İş modelimiz iki yollu.
+
+19
+00:01:17,608 --> 00:01:20,504
+Şirketler için uygun fiyatlı aylık paket.
+
+20
+00:01:20,554 --> 00:01:28,273
+Küçük satıcılar için şirket gerekmez: sabit ücret yok, satış olunca pazaryerlerinden daha düşük bir komisyon.
+
+21
+00:01:28,323 --> 00:01:31,324
+Ve gelirimizin yüzde biri hayır kurumlarına gider.
+
+22
+00:01:31,874 --> 00:01:34,614
+Farkımız: kara kutu değil, cam kutu.
+
+23
+00:01:34,664 --> 00:01:38,029
+Canlı veri, kaynaklı her cümle, karar sizde.
+
+24
+00:01:38,079 --> 00:01:39,570
+Hoelia. Hazırız.
+
