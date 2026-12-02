@@ -5,6 +5,7 @@ import type { Kit } from "@/lib/types";
 import { CopyCard } from "./kit/copy-card";
 import { KitHeader } from "./kit/kit-header";
 import { MarketCard } from "./kit/market-card";
+import { NewsCard } from "./kit/news-card";
 import { ProductHero } from "./kit/product-hero";
 import { SourcesCard } from "./kit/sources-card";
 import { StoryCanvas } from "./kit/story-canvas";
@@ -38,6 +39,9 @@ export function KitView({ kit, live = false }: { kit: Kit; live?: boolean }) {
           <Tilt max={3}>
             <MarketCard kit={kit} />
           </Tilt>
+        </Reveal>
+        <Reveal delay={live ? 0 : 0.08}>
+          <NewsCard kit={kit} />
         </Reveal>
         <div className="grid gap-6 sm:gap-8 lg:grid-cols-2 lg:items-start">
           <Reveal delay={live ? 0 : 0.1}>

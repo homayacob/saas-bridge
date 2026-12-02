@@ -48,7 +48,7 @@ export function modesFor(url: string): Mode[] {
   return [plain, render, supRender];
 }
 
-async function once(url: string, mode: Mode, timeoutMs: number): Promise<ScrapeResult> {
+async function once(url: string, mode: Mode, timeoutMs: number, outer?: AbortSignal): Promise<ScrapeResult> {
   const token = process.env.SCRAPEDO_TOKEN;
   const started = Date.now();
   const fetchedAt = new Date().toISOString();
@@ -60,6 +60,7 @@ async function once(url: string, mode: Mode, timeoutMs: number): Promise<ScrapeR
   qs.set("timeout", String(Math.max(5000, timeoutMs - 2000)));
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  outer?.addEventListener("abort", () => ctrl.abort());
   try {
     const res = await fetch(`https://api.scrape.do/?${qs}`, { signal: ctrl.signal, cache: "no-store" });
     const body = await res.text();
@@ -73,17 +74,49 @@ async function once(url: string, mode: Mode, timeoutMs: number): Promise<ScrapeR
   }
 }
 
-/** Fetch with escalation; stays within roughly `budgetMs`. */
+/**
+ * Hedged fetch: start the cheapest mode at once, start the next (heavier) mode if the first has not
+ * succeeded after a short delay or failed; first successful response wins, the others are aborted.
+ */
 export async function scrape(url: string, budgetMs = 40000): Promise<ScrapeResult> {
-  const deadline = Date.now() + budgetMs;
-  let last: ScrapeResult | null = null;
-  for (const mode of modesFor(url)) {
-    const left = deadline - Date.now();
-    if (left < 6000) break;
-    last = await once(url, mode, Math.min(left, mode.render ? 35000 : 25000));
-    if (last.ok) return last;
-  }
-  return last ?? { url, ok: false, status: 0, body: "", ms: 0, fetchedAt: new Date().toISOString(), mode: "none", error: "zaman aşımı" };
+  const modes = modesFor(url);
+  const delays = [0, 6000, 14000];
+  const started = Date.now();
+  const stop = new AbortController();
+  return new Promise<ScrapeResult>((resolve) => {
+    let done = false;
+    let launched = 0;
+    let finished = 0;
+    let last: ScrapeResult | null = null;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const finish = (r: ScrapeResult) => {
+      if (done) return;
+      done = true;
+      timers.forEach(clearTimeout);
+      stop.abort();
+      resolve(r);
+    };
+    const launch = (i: number) => {
+      if (done || i >= modes.length || i < launched) return;
+      launched = i + 1;
+      const left = budgetMs - (Date.now() - started);
+      if (left < 5000) return;
+      once(url, modes[i], Math.min(left, modes[i].render ? 35000 : 25000), stop.signal).then((r) => {
+        finished++;
+        if (r.ok) return finish(r);
+        last = r;
+        if (launched < modes.length) launch(launched); // failed fast: escalate now
+        else if (finished >= launched) finish(last);
+      });
+    };
+    modes.forEach((_, i) => timers.push(setTimeout(() => launch(i), delays[i] ?? 20000)));
+    timers.push(
+      setTimeout(
+        () => finish(last ?? { url, ok: false, status: 0, body: "", ms: Date.now() - started, fetchedAt: new Date().toISOString(), mode: "none", error: "zaman aşımı" }),
+        budgetMs,
+      ),
+    );
+  });
 }
 
 /** Scrape.do Amazon plugin (structured product data). */

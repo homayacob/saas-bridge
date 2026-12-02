@@ -77,6 +77,34 @@ export interface Media {
   video?: { model: string; requestId: string; status: string; url?: string; error?: string };
   nodes: Record<"product" | "story" | "scene" | "detail" | "video" | "captions", NodeState>;
   error?: string;
+  /** On-demand video variants per sales channel (partner), e.g. "marketplace" 1:1, "reels" 9:16, "web" 16:9. */
+  channels?: Record<string, ChannelVideo>;
+}
+
+export interface ChannelVideo {
+  channel: string;
+  label: string;
+  aspect: "1:1" | "9:16" | "16:9";
+  state: NodeState;
+  sceneUrl?: string;
+  video?: { model: string; requestId: string; status: string; url?: string; error?: string };
+  error?: string;
+}
+
+export interface NewsItem {
+  title: string;
+  url: string;
+  source: string; // publisher/site
+  date?: string;
+  summary: string; // one sentence, Turkish
+  impact: "up" | "down" | "neutral"; // expected effect on price pressure
+  why: string; // short reason for the impact label
+}
+
+export interface News {
+  items: NewsItem[];
+  takeaway: string; // one-sentence pricing context from the news
+  query: string;
 }
 
 export interface LogLine {
@@ -98,6 +126,7 @@ export interface Kit {
   offers: KitOffer[];
   voice: Voice | null;
   copy: Copy | null;
+  news?: News | null;
   media: Media;
   sources: Source[];
   log: LogLine[];

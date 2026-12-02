@@ -52,9 +52,10 @@ export function parseJsonLd(html: string): LdProduct {
     return types.some((x) => x === "Product" || x === "ProductGroup" || x === "Book");
   });
   for (const p of products) {
-    res.name ??= (p.name as string) || undefined;
+    res.name ??= p.name ? decodeEntities(String(p.name)) : undefined;
     const brand = p.brand as Json | string | undefined;
-    res.brand ??= typeof brand === "string" ? brand : (brand?.name as string) || undefined;
+    const bn = typeof brand === "string" ? brand : (brand?.name as string) || undefined;
+    res.brand ??= bn ? decodeEntities(bn) : undefined;
     res.gtin ??= (p.gtin13 || p.gtin || p.gtin14 || p.gtin8 || p.isbn) as string | undefined;
     res.mpn ??= p.mpn as string | undefined;
     res.sku ??= p.sku as string | undefined;
@@ -81,7 +82,7 @@ export function parseJsonLd(html: string): LdProduct {
     const reviews = ([] as unknown[]).concat(p.review ?? []) as Json[];
     for (const r of reviews) {
       const body = (r.reviewBody || r.description) as string | undefined;
-      if (body && body.length > 8) res.reviews.push(stripPII(body)); // author deliberately dropped (KVKK)
+      if (body && body.length > 8) res.reviews.push(stripPII(decodeEntities(body))); // author deliberately dropped (KVKK)
     }
   }
   return res;
@@ -106,6 +107,7 @@ export function htmlToText(html: string, max = 14000): string {
   const text = decodeEntities(
     html
       .replace(/<(script|style|noscript|svg|iframe|template)[\s\S]*?<\/\1>/gi, " ")
+      .replace(/<img[^>]*\balt=["']([^"']{2,40})["'][^>]*>/gi, " [$1] ")
       .replace(/<(br|\/p|\/div|\/li|\/h\d|\/tr)[^>]*>/gi, "\n")
       .replace(/<[^>]+>/g, " "),
   )
@@ -197,4 +199,42 @@ export function siteName(url: string): string {
     "petlebi.com": "Petlebi", "toyzzshop.com": "Toyzz Shop", "arzum.com.tr": "Arzum", "n11.com": "n11", "teknosa.com": "Teknosa",
   };
   return map[h] ?? h;
+}
+
+/** Collect large product photos from the page (gallery), preferring the JSON-LD image's folder; skips thumbs, icons, logos. */
+export function harvestImages(html: string, seed: string[], pageUrl: string, limit = 8): string[] {
+  const urls = new Set<string>();
+  const re = /(?:src|data-src|data-zoom-image|data-large|data-original|href|content|srcset)=["']([^"'\s]+\.(?:jpe?g|png|webp)(?:\?[^"'\s]*)?)/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html))) urls.add(abs(m[1].replace(/&amp;/g, "&"), pageUrl));
+  const jsonRe = /"(https?:\\?\/\\?\/[^"]+?\.(?:jpe?g|png|webp))"/gi;
+  while ((m = jsonRe.exec(html))) urls.add(m[1].replace(/\\\//g, "/"));
+  const bad = /(thumb|small|icon|logo|sprite|banner|badge|avatar|payment|kargo|flag|placeholder|1x1|pixel|_xs|_s\.)/i;
+  const seedDirs = seed.map((u) => {
+    try {
+      const x = new URL(u);
+      return x.host + x.pathname.replace(/\/(thumb|small|mini)\//i, "/").split("/").slice(0, -1).join("/");
+    } catch {
+      return "";
+    }
+  }).filter(Boolean);
+  const all = [...urls].filter((u) => /^https?:\/\//.test(u));
+  const inFolder = all.filter((u) => seedDirs.some((d) => u.replace(/^https?:\/\//, "").startsWith(d)) && !bad.test(u));
+  const productish = all.filter((u) => /product|urun|upload|images\/I\/|\/p\/|prod/i.test(u) && !bad.test(u));
+  const out = [...new Set([...inFolder, ...seed.filter((u) => !bad.test(u)), ...productish, ...seed])];
+  return out.slice(0, limit);
+}
+
+/** Google News RSS items (title, link, source, date). */
+export function parseNewsRss(xml: string, limit = 12): { title: string; url: string; source: string; date?: string }[] {
+  const out: { title: string; url: string; source: string; date?: string }[] = [];
+  const items = xml.match(/<item>[\s\S]*?<\/item>/gi) || [];
+  for (const it of items.slice(0, limit)) {
+    const get = (tag: string) => decodeEntities((it.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i"))?.[1] ?? "").replace(/<!\[CDATA\[|\]\]>/g, "").trim());
+    const title = get("title");
+    const url = get("link");
+    if (!title || !url) continue;
+    out.push({ title: stripPII(title), url, source: get("source") || "", date: get("pubDate") || undefined });
+  }
+  return out;
 }

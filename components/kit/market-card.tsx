@@ -296,6 +296,11 @@ export function MarketCard({ kit }: { kit: Kit }) {
             {lowConfidence && <Badge className="border-brick/50 bg-brick/30 text-white">düşük güven</Badge>}
           </div>
           <p className="mt-3 text-[15px] leading-relaxed text-white/90">{result?.sentence ?? "Rakip fiyatları toplanıyor…"}</p>
+          {kit.news?.takeaway && (
+            <p className="mt-2 text-sm leading-relaxed text-white/75">
+              <a href="#haber" className="font-semibold text-brass-light underline-offset-2 hover:underline">Haber bağlamı:</a> {kit.news.takeaway}
+            </p>
+          )}
         </div>
 
         <div className="space-y-2 text-sm">

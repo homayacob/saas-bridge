@@ -36,13 +36,15 @@ export async function rehost(imageUrl: string, referer?: string): Promise<string
 }
 
 /** Usage scene from the real photo; the product must stay identical. */
-export async function editScene(imageUrl: string, scenePrompt: string): Promise<string> {
+export type Aspect = "1:1" | "9:16" | "16:9" | "4:5";
+
+export async function editScene(imageUrl: string, scenePrompt: string, aspect: Aspect = "4:5"): Promise<string> {
   const prompt =
     `${scenePrompt}\n\nKeep the product exactly identical to the reference photo: same shape, proportions, colors, logo, text, buttons and materials. ` +
     `Do not add, remove or change any product feature, accessory or text. Change only the background, surface, lighting and surroundings. ` +
     `Photorealistic, natural light, premium e-commerce lifestyle photo, no text overlays, no watermarks.`;
   const r = await client().subscribe(IMAGE_MODEL, {
-    input: { prompt, image_urls: [imageUrl], num_images: 1, aspect_ratio: "4:5", output_format: "jpeg" },
+    input: { prompt, image_urls: [imageUrl], num_images: 1, aspect_ratio: aspect, output_format: "jpeg" },
   });
   const data = r.data as { images?: { url: string }[] };
   const url = data.images?.[0]?.url;
@@ -56,7 +58,12 @@ export interface VideoJob {
 }
 
 /** Submit a 6 s clip: scene -> detail transition when a second real photo exists. Async (queue). */
-export async function submitVideo(startUrl: string, endUrl: string | null, motionPrompt: string): Promise<VideoJob> {
+export async function submitVideo(
+  startUrl: string,
+  endUrl: string | null,
+  motionPrompt: string,
+  aspect: "auto" | "1:1" | "9:16" | "16:9" = "auto",
+): Promise<VideoJob> {
   const prompt =
     `${motionPrompt} Slow, smooth camera movement. The product stays exactly as in the image; no new features, no text, no logos added. ` +
     `Calm pacing, no flashing or strobing lights, no rapid cuts.`;
@@ -66,7 +73,7 @@ export async function submitVideo(startUrl: string, endUrl: string | null, motio
     image_url: startUrl,
     duration: "6",
     resolution: "720p",
-    aspect_ratio: "auto",
+    aspect_ratio: aspect,
     camera_fixed: false,
   };
   if (endUrl) input.end_image_url = endUrl;

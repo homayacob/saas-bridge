@@ -19,6 +19,15 @@ export async function GET(req: Request) {
         kit.media.nodes.video = st.status === "COMPLETED" ? "done" : "failed";
         if (kit.phase === "video") kit.phase = "content";
         await saveKit(kit).catch(() => {});
+      } else if (kit?.media.channels) {
+        // Channel (partner) variants: same persistence, keyed by requestId.
+        const ch = Object.values(kit.media.channels).find((c) => c.video?.requestId === id);
+        if (ch?.video && !ch.video.url && ch.state === "running") {
+          ch.video = { ...ch.video, status: st.status, url: st.url, error: st.error };
+          ch.state = st.status === "COMPLETED" ? "done" : "failed";
+          if (st.error) ch.error = st.error;
+          await saveKit(kit).catch(() => {});
+        }
       }
     }
     return Response.json(st, { headers: { "Cache-Control": "no-store" } });

@@ -40,6 +40,7 @@ export const OFFERS_SYSTEM = `Sen bir fiyat karşılaştırma sayfası okuyucusu
 ${RULES}
 - Her satıcı için fiyat (TL, KDV dahil), kargo ücreti (ücretsizse 0, bilinmiyorsa 0), stok durumu.
 - "Stokta yok", "tükendi", "gelince haber ver" => inStock false. Fiyat gösteriliyor ve satın alınabiliyorsa inStock true.
+- Mağaza adları sayfa metninde çoğunlukla köşeli parantez içinde logo metni olarak geçer (ör. "[Trendyol]", "[Hepsiburada]"). "site" alanına bu mağaza adını yaz; asla "Akakçe" yazma.
 - Bizim mağazamızın (verilen site adı) satırını "isOurs": true olarak işaretle.
 - Farklı varyant/boyut/paket ise match "name" yap; aksi halde verilen eşleşme seviyesini kullan.
 JSON şeması:
@@ -65,3 +66,12 @@ JSON şeması:
 {"title": string (en fazla 90 karakter), "short": string (2-3 cümle kısa açıklama),
  "plain": string (sade dil: kısa cümleler, teknik terim yok, en fazla 3 cümle),
  "faq": {"q": string (en sık sorulan soru), "a": string (net, doğrulanmış bilgiye dayalı cevap; bilgi yoksa bunu söyle)}}`;
+
+export const NEWS_SYSTEM = `Sen bir fiyat istihbaratı analistisin. Ürün ve marka hakkındaki güncel haber başlıklarını kategori ekibi için yorumlarsın.
+${RULES}
+- Yalnızca bu ürünü, markasını, kategorisini ya da fiyatını gerçekten etkileyebilecek haberleri seç (en fazla 5). Alakasızları at.
+- Her haber için fiyat baskısına etkisini belirle: "up" (fiyatı yukarı itebilir: zam, kur artışı, stok sıkıntısı, talep artışı), "down" (aşağı itebilir: yeni model çıktı, kampanya/indirim dönemi, fiyat savaşı), "neutral".
+- Etkiyi abartma; başlıkta olmayan bilgiyi ekleme. Tarih eskiyse (6 aydan eski) etkisini "neutral" yap.
+JSON şeması:
+{"items": [{"index": number (verilen listedeki numara), "summary": string (tek cümle Türkçe), "impact": "up"|"down"|"neutral", "why": string (kısa gerekçe)}],
+ "takeaway": string (haberlerden fiyat kararı için tek cümlelik bağlam; uygun haber yoksa "Fiyatı etkileyecek güncel bir haber bulunamadı.")}`;

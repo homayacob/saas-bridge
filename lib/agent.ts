@@ -6,10 +6,10 @@ import { amazonPdp, googleSearch, scrape, type ScrapeResult } from "./scrapedo";
 import { wiroJSON } from "./wiro";
 import { editScene, rehost, submitVideo } from "./fal";
 import {
-  akakceResults, asinFrom, embeddedTexts, htmlToText, metaContent, parseJsonLd, reviewCandidates, siteName, stripPII,
+  akakceResults, asinFrom, embeddedTexts, harvestImages, htmlToText, metaContent, parseJsonLd, parseNewsRss, reviewCandidates, siteName, stripPII,
 } from "./extract";
-import { CHOOSE_SYSTEM, COPY_SYSTEM, IDENTIFY_SYSTEM, OFFERS_SYSTEM, STORY_SYSTEM, VOICE_SYSTEM } from "./prompts";
-import type { Insight, Kit, KitOffer, Product, Source } from "./types";
+import { CHOOSE_SYSTEM, COPY_SYSTEM, IDENTIFY_SYSTEM, NEWS_SYSTEM, OFFERS_SYSTEM, STORY_SYSTEM, VOICE_SYSTEM } from "./prompts";
+import type { Insight, Kit, KitOffer, NewsItem, Product, Source } from "./types";
 import type { MatchLevel } from "./pricing";
 
 export function newKit(id: string, inputUrl: string, nameQuery?: string): Kit {
@@ -94,10 +94,10 @@ export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: 
       `schema.org: ${JSON.stringify({ name: ld.name, brand: ld.brand, gtin: ld.gtin, mpn: ld.mpn, price: ld.price, availability: ld.availability, rating: ld.rating, reviewCount: ld.reviewCount })}\n\nSayfa metni:\n${pageText}`,
     2500,
   );
-  const images = [...new Set([...ld.images, ...(ogImage ? [ogImage] : []), ...extraImgs])]
+  const seedImgs = [...new Set([...ld.images, ...(ogImage ? [ogImage] : []), ...extraImgs])]
     .map((u) => (u.startsWith("//") ? `https:${u}` : u))
-    .filter((u) => /^https?:\/\//.test(u))
-    .slice(0, 8);
+    .filter((u) => /^https?:\/\//.test(u));
+  const images = isJson ? seedImgs.slice(0, 8) : harvestImages(html, seedImgs, kit.inputUrl, 8);
   const rating = id.sellerRating ?? 0;
   const product: Product = {
     name: id.name || ld.name || kit.nameQuery || "Ürün",
@@ -133,6 +133,36 @@ export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: 
     kit.media.error = (e as Error).message;
     log(`Medya: ${(e as Error).message}`, "warn");
   });
+
+  // ── 3b. News signals (Scrape.do → Google News RSS, Wiro analysis), parallel ─
+  const newsTask = (async () => {
+    const q = [product.brand, product.model || product.searchQuery].filter(Boolean).join(" ") || product.searchQuery;
+    const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=tr&gl=TR&ceid=TR:tr`;
+    const s = addSource(rssUrl, "Güncel haberler");
+    const r = await scrape(rssUrl, 25000);
+    finish(s, r);
+    const list = r.ok ? parseNewsRss(r.body, 12) : [];
+    if (!list.length) {
+      kit.news = { items: [], takeaway: "Fiyatı etkileyecek güncel bir haber bulunamadı.", query: q };
+      return;
+    }
+    const out = await wiro<{ items: { index: number; summary: string; impact: NewsItem["impact"]; why: string }[]; takeaway: string }>(
+      "haber sinyalleri analizi",
+      NEWS_SYSTEM,
+      `Ürün: ${product.name} · Marka: ${product.brand ?? "-"} · Kategori: ${product.category ?? "-"} · Bugün: ${new Date().toISOString().slice(0, 10)}\n` +
+        list.map((n, i) => `[${i}] ${n.title} — ${n.source} — ${n.date ?? ""}`).join("\n"),
+      1800,
+    );
+    kit.news = {
+      query: q,
+      takeaway: out.takeaway || "Fiyatı etkileyecek güncel bir haber bulunamadı.",
+      items: (out.items ?? [])
+        .filter((x) => list[x.index])
+        .slice(0, 5)
+        .map((x) => ({ title: list[x.index].title, url: list[x.index].url, source: list[x.index].source, date: list[x.index].date, summary: x.summary, impact: ["up", "down", "neutral"].includes(x.impact) ? x.impact : "neutral", why: x.why })),
+    };
+    emit(kit);
+  })().catch((e) => log(`Haber analizi: ${(e as Error).message}`, "warn"));
 
   // ── 4. Source choice (Wiro ②) ────────────────────────────────────────────
   const reviewCands = reviewCandidates(kit.inputUrl);
@@ -181,7 +211,7 @@ export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: 
       return;
     }
     const body = pages
-      .map((p) => `### Kaynak ${p.src.id} (${p.src.site}, varsayılan eşleşme: ${p.match})\n${p.src.site === "Akakçe" ? htmlToText(p.r.body, 14000) : htmlToText(p.r.body, 5000)}`)
+      .map((p) => `### Kaynak ${p.src.id} (${p.src.site}, varsayılan eşleşme: ${p.match})\n${p.src.site === "Akakçe" ? htmlToText(p.r.body, 10000) : htmlToText(p.r.body, 5000)}`)
       .join("\n\n");
     const out = await wiro<{ offers: { site: string; seller: string | null; price: number; shipping: number; inStock: boolean; match: MatchLevel; isOurs: boolean; note: string | null; sourceId?: string }[] }>(
       "satıcı teklifleri çıkarılıyor",
@@ -189,7 +219,7 @@ export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: 
       `Bizim mağazamız: ${product.site}\nBizim ürün: ${product.name} (model: ${product.model ?? "-"}, gtin: ${product.gtin ?? "-"})\n\n${body}`,
       3500,
     );
-    const ourHost = product.site.toLowerCase();
+    const ourHost = product.site.toLowerCase().split(" ")[0];
     kit.offers = (out.offers ?? [])
       .filter((o) => !o.isOurs && !o.site.toLowerCase().includes(ourHost) && Number.isFinite(o.price) && o.price > 0)
       .map((o): KitOffer => {
@@ -255,7 +285,7 @@ export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: 
     emit(kit);
   })();
 
-  await Promise.all([offersTask.catch((e) => log(`Teklif analizi: ${(e as Error).message}`, "warn")), voiceTask.catch((e) => log(`Müşteri sesi: ${(e as Error).message}`, "warn"))]);
+  await Promise.all([offersTask.catch((e) => log(`Teklif analizi: ${(e as Error).message}`, "warn")), voiceTask.catch((e) => log(`Müşteri sesi: ${(e as Error).message}`, "warn")), newsTask]);
 
   // ── 6. Copy (Wiro ⑤) ─────────────────────────────────────────────────────
   kit.phase = "content";

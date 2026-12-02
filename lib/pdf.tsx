@@ -120,6 +120,20 @@ export function KitPdf({ kit, kitUrl }: { kit: Kit; kitUrl: string }) {
         <Text style={[s.muted, { fontSize: 7, marginTop: 6 }]}>
           Öneri yalnızca karar desteğidir; fiyat değişikliği insan onayıyla yapılır. Belirli bir satıcıyı hedefleyen otomatik kural kurulmaz. Formüller: docs/pricing-engine-formulas.md (v1 §1–5, §7). Komisyon üzerindeki KDV v1’de ihmal edilmiştir.
         </Text>
+        {kit.news ? (
+          <View wrap={false} style={{ marginTop: 10 }}>
+            <Text style={s.h2}>Haber sinyalleri</Text>
+            <Text style={{ fontSize: 9, marginBottom: 4 }}>Fiyat bağlamı: {kit.news.takeaway}</Text>
+            {kit.news.items.map((n, i) => (
+              <View key={i} style={s.li}>
+                <Text style={{ fontSize: 9 }}>
+                  • [{n.impact === "up" ? "yukarı baskı" : n.impact === "down" ? "aşağı baskı" : "nötr"}] {n.summary} ({n.source}){" "}
+                </Text>
+                <Link src={n.url} style={s.chip}>[{refs(n.url)}]</Link>
+              </View>
+            ))}
+          </View>
+        ) : null}
         {footer}
       </Page>
 
