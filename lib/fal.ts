@@ -3,6 +3,10 @@ import "server-only";
 import { fal } from "@fal-ai/client";
 
 let configured = false;
+
+function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
+  return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error(`${label}: zaman aşımı (${Math.round(ms / 1000)} sn)`)), ms))]);
+}
 function client() {
   if (!configured) {
     fal.config({ credentials: process.env.FAL_KEY });
@@ -43,9 +47,9 @@ export async function editScene(imageUrl: string, scenePrompt: string, aspect: A
     `${scenePrompt}\n\nKeep the product exactly identical to the reference photo: same shape, proportions, colors, logo, text, buttons and materials. ` +
     `Do not add, remove or change any product feature, accessory or text. Change only the background, surface, lighting and surroundings. ` +
     `Photorealistic, natural light, premium e-commerce lifestyle photo, no text overlays, no watermarks.`;
-  const r = await client().subscribe(IMAGE_MODEL, {
+  const r = await withTimeout(client().subscribe(IMAGE_MODEL, {
     input: { prompt, image_urls: [imageUrl], num_images: 1, aspect_ratio: aspect, output_format: "jpeg" },
-  });
+  }), 50000, "fal görsel");
   const data = r.data as { images?: { url: string }[] };
   const url = data.images?.[0]?.url;
   if (!url) throw new Error("fal görsel döndürmedi");
@@ -77,7 +81,7 @@ export async function submitVideo(
     camera_fixed: false,
   };
   if (endUrl) input.end_image_url = endUrl;
-  const { request_id } = await client().queue.submit(model, { input: input as never });
+  const { request_id } = await withTimeout(client().queue.submit(model, { input: input as never }), 20000, "fal video kuyruğu");
   return { model, requestId: request_id };
 }
 

@@ -201,7 +201,7 @@ export function siteName(url: string): string {
   return map[h] ?? h;
 }
 
-/** Collect large product photos from the page (gallery), preferring the JSON-LD image's folder; skips thumbs, icons, logos. */
+/** Collect large product photos from the page (gallery), preferring the JSON-LD image's folder; skips logos, banks, banners, icons. */
 export function harvestImages(html: string, seed: string[], pageUrl: string, limit = 8): string[] {
   const urls = new Set<string>();
   const re = /(?:src|data-src|data-zoom-image|data-large|data-original|href|content|srcset)=["']([^"'\s]+\.(?:jpe?g|png|webp)(?:\?[^"'\s]*)?)/gi;
@@ -209,20 +209,28 @@ export function harvestImages(html: string, seed: string[], pageUrl: string, lim
   while ((m = re.exec(html))) urls.add(abs(m[1].replace(/&amp;/g, "&"), pageUrl));
   const jsonRe = /"(https?:\\?\/\\?\/[^"]+?\.(?:jpe?g|png|webp))"/gi;
   while ((m = jsonRe.exec(html))) urls.add(m[1].replace(/\\\//g, "/"));
-  const bad = /(thumb|small|icon|logo|sprite|banner|badge|avatar|payment|kargo|flag|placeholder|1x1|pixel|_xs|_s\.)/i;
-  const seedDirs = seed.map((u) => {
+  const junk = /(\/marka\/|\/banka\/|\/brand|\/general\/|\/html\/|\/campaign|logo|sprite|banner|badge|avatar|payment|kargo|flag|placeholder|1x1|pixel|icon|favicon|\/static\/|\/assets\/)/i;
+  const tiny = /(_small|_xs|_mini|\/small\/|\/mini\/|_s\.|-s\.|_50x|_100x|w=50|w=100)/i;
+  const big = /(large|_big|zoom|original|1500|1200|1000|_sl1|_xl|\/org\/|\/prod\/)/i;
+  const dirOf = (u: string) => {
     try {
       const x = new URL(u);
-      return x.host + x.pathname.replace(/\/(thumb|small|mini)\//i, "/").split("/").slice(0, -1).join("/");
+      return x.host + x.pathname.split("/").slice(0, -1).join("/");
     } catch {
       return "";
     }
-  }).filter(Boolean);
-  const all = [...urls].filter((u) => /^https?:\/\//.test(u));
-  const inFolder = all.filter((u) => seedDirs.some((d) => u.replace(/^https?:\/\//, "").startsWith(d)) && !bad.test(u));
-  const productish = all.filter((u) => /product|urun|upload|images\/I\/|\/p\/|prod/i.test(u) && !bad.test(u));
-  const out = [...new Set([...inFolder, ...seed.filter((u) => !bad.test(u)), ...productish, ...seed])];
-  return out.slice(0, limit);
+  };
+  const seedDirs = new Set(seed.map(dirOf).filter(Boolean));
+  const all = [...urls].filter((u) => /^https?:\/\//.test(u) && !junk.test(u));
+  const score = (u: string) =>
+    (seedDirs.has(dirOf(u)) ? 4 : 0) + (big.test(u) ? 2 : 0) + (/product|urun|upload|images\/I\/|\/p\/|prod|media/i.test(u) ? 1 : 0) - (tiny.test(u) ? 5 : 0);
+  const ranked = [...new Set([...all, ...seed.filter((u) => !junk.test(u))])]
+    .map((u, idx) => ({ u, s: score(u), idx }))
+    .filter((x) => x.s > 0)
+    .sort((a, b) => b.s - a.s || a.idx - b.idx)
+    .map((x) => x.u);
+  const out = ranked.length ? ranked : seed;
+  return [...new Set(out)].slice(0, limit);
 }
 
 /** Google News RSS items (title, link, source, date). */

@@ -1,16 +1,19 @@
 import "server-only";
 import React from "react";
+import path from "path";
 import { Document, Font, Image, Link, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { computePricing, DEFAULTS, CONF, effective } from "./pricing";
 import type { Insight, Kit } from "./types";
 
-let fontsFor = "";
-export function registerFonts(origin: string) {
-  if (fontsFor === origin) return;
-  Font.register({ family: "Inter", fonts: [{ src: `${origin}/fonts/Inter-Regular.woff` }, { src: `${origin}/fonts/Inter-Bold.woff`, fontWeight: 700 }] });
-  Font.register({ family: "Playfair", src: `${origin}/fonts/Playfair-Bold.woff`, fontWeight: 700 });
+let fontsReady = false;
+/** Fonts from local files (works behind any proxy/tunnel; no network fetch). */
+export function registerFonts() {
+  if (fontsReady) return;
+  const dir = path.join(process.cwd(), "public", "fonts");
+  Font.register({ family: "Inter", fonts: [{ src: path.join(dir, "Inter-Regular.woff") }, { src: path.join(dir, "Inter-Bold.woff"), fontWeight: 700 }] });
+  Font.register({ family: "Playfair", src: path.join(dir, "Playfair-Bold.woff"), fontWeight: 700 });
   Font.registerHyphenationCallback((w) => [w]);
-  fontsFor = origin;
+  fontsReady = true;
 }
 
 const C = { navy: "#0F172A", navy2: "#1E3A8A", brass: "#8A6E1E", brassLight: "#D4B567", page: "#FAF8F4", muted: "#475569", border: "#E2E8F0", teal: "#0F766E", brick: "#B91C1C" };

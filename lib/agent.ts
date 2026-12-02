@@ -448,9 +448,10 @@ async function mediaTrack(
   }
   n.video = "running";
   try {
-    const job = await submitVideo(kit.media.sceneUrl, second, sb.motionPrompt);
+    // Fast single-image model on the main path (≈30–60 s); the detail shot stays a real photo in the notebook.
+    const job = await submitVideo(kit.media.sceneUrl, null, sb.motionPrompt);
     kit.media.video = { ...job, status: "IN_QUEUE" };
-    log("fal · 6 sn video kuyruğa alındı (sahne → detay)", "ok");
+    log("fal · 6 sn video kuyruğa alındı", "ok");
   } catch (e) {
     n.video = "failed";
     kit.media.video = undefined;

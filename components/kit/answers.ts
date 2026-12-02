@@ -22,7 +22,15 @@ export function marketAnswer(kit: Kit): Answer {
   const r = pricingFor(kit);
   if (!r?.stats) {
     if (running && !["content", "video"].includes(kit.phase)) return { ready: false, headline: "", detail: "" };
-    return { ready: true, headline: "Rakip fiyatı bulunamadı", detail: "Stokta, aynı ürünü satan güvenilir eşleşmeli bir satıcı bulunamadı." };
+    const low = kit.offers.filter((o) => o.inStock).map((o) => o.price + (o.shipping || 0)).sort((a, b) => a - b);
+    if (low.length) {
+      return {
+        ready: true,
+        headline: `${low.length} teklif bulundu · ${formatTL(low[0])}–${formatTL(low[low.length - 1])}`,
+        detail: "Aynı varyant doğrulanamadığı için düşük güvenli; fiyat önerisine katılmadı. Teklifler Pazar sekmesinde.",
+      };
+    }
+    return { ready: true, headline: "Rakip fiyatı bulunamadı", detail: "Taranan kaynaklarda aynı ürünü stokta satan bir satıcı bulunamadı." };
   }
   const n = r.S.length;
   if (p.price == null) {
