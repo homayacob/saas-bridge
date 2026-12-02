@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, LoaderCircle, Star } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Kit, Phase } from "@/lib/types";
+import { Tilt } from "../tilt";
 import { cn, formatTL, timeAgo } from "../format";
 import { Badge, Skeleton } from "../ui";
 
@@ -132,7 +133,11 @@ export function ProductHero({ kit }: { kit: Kit }) {
   return (
     <section aria-labelledby="urun-title" className="grid gap-6 md:grid-cols-[1.05fr_1fr] md:items-start">
       <div className="md:sticky md:top-20">
-        {p ? <Gallery images={p.images} name={p.name} /> : <Skeleton className="aspect-square w-full rounded-2xl" />}
+        {p ? (
+          <Tilt max={6}>
+            <Gallery images={p.images} name={p.name} />
+          </Tilt>
+        ) : <Skeleton className="aspect-square w-full rounded-2xl" />}
       </div>
       <div className="min-w-0">
         {p ? (

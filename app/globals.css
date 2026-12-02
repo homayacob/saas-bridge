@@ -71,3 +71,34 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Hero surface: soft navy/brass light + faint dot grid */
+.hero-surface {
+  background:
+    radial-gradient(900px 480px at 80% 30%, rgba(212, 181, 103, 0.18), transparent 60%),
+    radial-gradient(1100px 520px at 10% -10%, #e6ecf7, transparent 65%),
+    radial-gradient(circle at 1px 1px, rgba(15, 23, 42, 0.07) 1px, transparent 0) 0 0 / 22px 22px,
+    var(--color-page);
+}
+
+.text-gold-gradient {
+  background: linear-gradient(100deg, #7a611a 0%, #a8862c 50%, #7a611a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.btn-brass {
+  background: linear-gradient(180deg, #8a6e1e 0%, #6f5816 100%);
+  transition: filter 200ms ease-out, box-shadow 200ms ease-out;
+}
+.btn-brass:hover {
+  filter: brightness(1.08);
+}
+
+.navy-sheen {
+  background:
+    radial-gradient(600px 260px at 85% -20%, rgba(212, 181, 103, 0.22), transparent 60%),
+    radial-gradient(500px 240px at 0% 120%, rgba(30, 58, 138, 0.55), transparent 60%),
+    var(--color-navy);
+}

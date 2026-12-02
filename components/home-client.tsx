@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Clock, LoaderCircle, ShieldCheck } from "lucide-react";
+import { ArrowRight, Clock, Link2, LoaderCircle, ShieldCheck, UserCheck } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import { HeroVisual } from "./three/hero-visual";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Kit, RunEvent } from "@/lib/types";
 import { KitView } from "./kit-view";
@@ -82,6 +84,31 @@ function StartingView() {
   );
 }
 
+function TrustStrip() {
+  const items = [
+    { icon: Link2, title: "Her rakam kaynaklı", text: "Her fiyat ve yorum, alındığı sayfaya ve saate bağlanır." },
+    { icon: ShieldCheck, title: "Kişisel veri yok", text: "Yorumcu adı ve profili hiç toplanmaz (KVKK)." },
+    { icon: UserCheck, title: "İnsan onaylı fiyat", text: "Motor öneri verir; fiyatı ekibiniz onaylar." },
+  ];
+  return (
+    <div className="border-t border-line/70 bg-white/60 backdrop-blur">
+      <ul className="mx-auto grid max-w-6xl gap-3 px-4 py-5 sm:grid-cols-3 sm:px-6">
+        {items.map((it) => (
+          <li key={it.title} className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-navy text-brass-light">
+              <it.icon aria-hidden size={17} />
+            </span>
+            <span>
+              <span className="block text-sm font-semibold text-navy">{it.title}</span>
+              <span className="block text-[13px] leading-snug text-muted">{it.text}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function HomeClient({ samples, children }: { samples: Sample[]; children: ReactNode }) {
   const [url, setUrl] = useState("");
   const [name, setName] = useState("");
@@ -91,6 +118,7 @@ export function HomeClient({ samples, children }: { samples: Sample[]; children:
   const [limit, setLimit] = useState<number | null>(null);
   const [streamError, setStreamError] = useState<string | null>(null);
   const urlRef = useRef<HTMLInputElement>(null);
+  const reduce = useReducedMotion();
 
   async function start(e: React.FormEvent) {
     e.preventDefault();
@@ -175,71 +203,107 @@ export function HomeClient({ samples, children }: { samples: Sample[]; children:
 
   return (
     <>
-      <header className="border-b border-line bg-page">
+      <header className="sticky top-0 z-30 border-b border-line/70 bg-page/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link href="/" className="font-display text-xl font-semibold text-navy">
+          <Link href="/" className="flex items-center gap-2 font-display text-xl font-semibold text-navy">
+            <span aria-hidden className="block h-6 w-6 rounded-full bg-[radial-gradient(circle_at_35%_30%,#f1dfa8,#c8a24a_45%,#8a6e1e_85%)] shadow-[0_0_0_3px_rgba(30,58,138,0.12)]" />
             Hazırız
           </Link>
-          <a href="#nasil" className="inline-flex min-h-11 items-center text-sm font-medium text-navy-2 hover:underline">
-            Nasıl çalışır
-          </a>
+          <nav aria-label="Üst menü" className="flex items-center gap-1 sm:gap-4">
+            <a href="#icerik" className="hidden min-h-11 items-center px-2 text-sm font-medium text-navy-2 hover:underline sm:inline-flex">
+              Kitin içinde
+            </a>
+            <a href="#nasil" className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-navy-2 hover:underline">
+              Nasıl çalışır
+            </a>
+          </nav>
         </div>
       </header>
-      <section className="relative overflow-hidden border-b border-line bg-[radial-gradient(1200px_500px_at_50%_-10%,#e8edf7,transparent)]">
-        <div className="mx-auto max-w-3xl px-4 pb-14 pt-12 text-center sm:px-6 sm:pb-20 sm:pt-20">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brass">Kategori ekipleri için Satış Kiti</p>
-          <h1 className="mt-3 font-display text-[2.1rem] font-semibold leading-[1.12] text-navy sm:text-5xl">
-            Ürün linkini kaynaklı bir satış kararına çevirin.
-          </h1>
-          <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-            Rakip fiyat ve stokları, müşteri yorumlarını canlı toplar; şeffaf bir fiyat önerisi, satışa hazır metin, görsel ve video hazırlar.
-          </p>
-          <form onSubmit={start} noValidate className="mx-auto mt-8 max-w-2xl text-left">
-            <label htmlFor="url" className="text-sm font-semibold text-ink">
-              Ürün sayfası linki
-            </label>
-            <input
-              ref={urlRef}
-              id="url"
-              type="url"
-              inputMode="url"
-              autoComplete="off"
-              placeholder="https://www.ornekmagaza.com/urun/…"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              aria-invalid={!!error}
-              aria-describedby={error ? "url-error" : undefined}
-              className="mt-1.5 h-13 w-full rounded-xl border border-line bg-white px-4 text-base text-ink shadow-sm placeholder:text-muted/70 focus:border-navy-2"
-            />
-            {error && (
-              <p id="url-error" role="alert" className="mt-1.5 text-sm font-medium text-brick">
-                {error}
-              </p>
-            )}
-            <label htmlFor="name" className="mt-4 block text-sm font-semibold text-ink">
-              Ürün adı <span className="font-normal text-muted">(isteğe bağlı, eşleşmeyi güçlendirir)</span>
-            </label>
-            <input
-              id="name"
-              type="text"
-              placeholder="ör. JBL Flip 6"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="mt-1.5 h-12 w-full rounded-xl border border-line bg-white px-4 text-base text-ink placeholder:text-muted/70 focus:border-navy-2"
-            />
-            <button
-              type="submit"
-              className="mt-5 inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-xl bg-brass px-6 text-base font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-[#755d18] sm:w-auto"
+      <section className="hero-surface relative overflow-hidden border-b border-line">
+        <div className="mx-auto grid max-w-6xl items-center gap-2 px-4 pb-14 pt-4 sm:px-6 sm:pb-20 lg:grid-cols-[1.05fr_1fr] lg:gap-6 lg:pt-14">
+          <HeroVisual className="relative order-first h-[250px] w-full sm:h-[320px] lg:order-last lg:h-[540px]" />
+          <div className="relative text-center lg:text-left">
+            <motion.p
+              initial={reduce ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, ease: "easeOut" }}
+              className="inline-flex items-center gap-2 rounded-full border border-brass/30 bg-white/70 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-brass"
             >
-              Satış Kitini Oluştur <ArrowRight aria-hidden size={18} />
-            </button>
-            <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-              <ShieldCheck aria-hidden size={16} className="text-teal" />
-              Canlı veri · Her rakam kaynaklı · Kişisel veri yok
-            </p>
-          </form>
-          {limit != null && <RateLimitCard seconds={limit} samples={samples} onReset={() => setLimit(null)} />}
+              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-teal" /> Kategori ekipleri için Satış Kiti
+            </motion.p>
+            <motion.h1
+              initial={reduce ? false : { opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: "easeOut", delay: 0.05 }}
+              className="mt-4 font-display text-[2.15rem] font-semibold leading-[1.1] text-navy sm:text-5xl lg:text-[3.4rem]"
+            >
+              Ürün linkini <span className="text-gold-gradient">kaynaklı bir satış kararına</span> çevirin.
+            </motion.h1>
+            <motion.p
+              initial={reduce ? false : { opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: "easeOut", delay: 0.1 }}
+              className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-muted sm:text-lg lg:mx-0"
+            >
+              Rakip fiyat ve stokları, müşteri yorumlarını canlı toplar; şeffaf bir fiyat önerisi, satışa hazır metin, görsel ve video hazırlar.
+            </motion.p>
+            <motion.form
+              onSubmit={start}
+              noValidate
+              initial={reduce ? false : { opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: "easeOut", delay: 0.15 }}
+              className="mx-auto mt-7 max-w-2xl rounded-2xl border border-line bg-white/90 p-4 text-left shadow-[0_24px_60px_-30px_rgba(15,23,42,0.35)] backdrop-blur sm:p-5 lg:mx-0"
+            >
+              <label htmlFor="url" className="text-sm font-semibold text-ink">
+                Ürün sayfası linki
+              </label>
+              <input
+                ref={urlRef}
+                id="url"
+                type="url"
+                inputMode="url"
+                autoComplete="off"
+                placeholder="https://www.ornekmagaza.com/urun/…"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                aria-invalid={!!error}
+                aria-describedby={error ? "url-error" : undefined}
+                className="mt-1.5 h-13 w-full rounded-xl border border-line bg-white px-4 text-base text-ink shadow-sm transition-shadow placeholder:text-muted/70 focus:border-navy-2 focus:shadow-[0_0_0_4px_rgba(30,58,138,0.12)]"
+              />
+              {error && (
+                <p id="url-error" role="alert" className="mt-1.5 text-sm font-medium text-brick">
+                  {error}
+                </p>
+              )}
+              <label htmlFor="name" className="mt-4 block text-sm font-semibold text-ink">
+                Ürün adı <span className="font-normal text-muted">(isteğe bağlı, eşleşmeyi güçlendirir)</span>
+              </label>
+              <input
+                id="name"
+                type="text"
+                placeholder="ör. JBL Flip 6"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="mt-1.5 h-12 w-full rounded-xl border border-line bg-white px-4 text-base text-ink transition-shadow placeholder:text-muted/70 focus:border-navy-2 focus:shadow-[0_0_0_4px_rgba(30,58,138,0.12)]"
+              />
+              <motion.button
+                type="submit"
+                whileHover={reduce ? undefined : { y: -1 }}
+                whileTap={reduce ? undefined : { scale: 0.98 }}
+                className="btn-brass mt-5 inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-xl px-6 text-base font-semibold text-white shadow-[0_12px_30px_-12px_rgba(138,110,30,0.8)] sm:w-auto"
+              >
+                Satış Kitini Oluştur <ArrowRight aria-hidden size={18} />
+              </motion.button>
+              <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+                <ShieldCheck aria-hidden size={16} className="text-teal" />
+                Canlı veri · Her rakam kaynaklı · Kişisel veri yok
+              </p>
+            </motion.form>
+            {limit != null && <RateLimitCard seconds={limit} samples={samples} onReset={() => setLimit(null)} />}
+          </div>
         </div>
+        <TrustStrip />
       </section>
       {children}
     </>

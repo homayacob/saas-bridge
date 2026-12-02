@@ -50,22 +50,38 @@ function Arrow({ filled }: { filled: boolean }) {
   return (
     <div aria-hidden className="flex shrink-0 items-center justify-center py-1 md:px-1 md:py-0">
       {/* vertical on mobile */}
-      <div className="relative h-8 w-0.5 overflow-hidden rounded-full bg-line md:hidden">
+      <div className="relative h-8 w-1 overflow-hidden rounded-full bg-line md:hidden">
         <motion.div
           className="absolute inset-x-0 top-0 bg-navy-2"
           initial={false}
           animate={{ height: filled ? "100%" : "0%" }}
           transition={{ duration: reduce ? 0 : 0.4, ease: "easeOut" }}
         />
+        {filled && !reduce && (
+          <motion.span
+            className="absolute inset-x-0 h-3 rounded-full bg-gradient-to-b from-transparent via-brass-light to-transparent"
+            initial={{ top: "-40%" }}
+            animate={{ top: "110%" }}
+            transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }}
+          />
+        )}
       </div>
       {/* horizontal on desktop */}
-      <div className="relative hidden h-0.5 w-8 overflow-hidden rounded-full bg-line md:block">
+      <div className="relative hidden h-1 w-8 overflow-hidden rounded-full bg-line md:block">
         <motion.div
           className="absolute inset-y-0 left-0 bg-navy-2"
           initial={false}
           animate={{ width: filled ? "100%" : "0%" }}
           transition={{ duration: reduce ? 0 : 0.4, ease: "easeOut" }}
         />
+        {filled && !reduce && (
+          <motion.span
+            className="absolute inset-y-0 w-3 rounded-full bg-gradient-to-r from-transparent via-brass-light to-transparent"
+            initial={{ left: "-40%" }}
+            animate={{ left: "110%" }}
+            transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }}
+          />
+        )}
       </div>
     </div>
   );

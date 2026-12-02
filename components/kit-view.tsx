@@ -10,6 +10,8 @@ import { SourcesCard } from "./kit/sources-card";
 import { StoryCanvas } from "./kit/story-canvas";
 import { VoiceCard } from "./kit/voice-card";
 import { Reveal } from "./reveal";
+import { AgentTheater } from "./kit/agent-theater";
+import { Tilt } from "./tilt";
 
 export function KitView({ kit, live = false }: { kit: Kit; live?: boolean }) {
   return (
@@ -21,6 +23,7 @@ export function KitView({ kit, live = false }: { kit: Kit; live?: boolean }) {
             Kit tamamlanamadı{kit.error ? `: ${kit.error}` : "."} Toplanabilen veriler aşağıda.
           </p>
         )}
+        <AgentTheater kit={kit} live={live} />
         {kit.warnings?.length > 0 && (
           <ul className="space-y-1 rounded-xl border border-line bg-white p-4 text-sm text-muted" aria-label="Uyarılar">
             {kit.warnings.map((w, i) => (
@@ -32,7 +35,9 @@ export function KitView({ kit, live = false }: { kit: Kit; live?: boolean }) {
           <ProductHero kit={kit} />
         </Reveal>
         <Reveal delay={live ? 0 : 0.05}>
-          <MarketCard kit={kit} />
+          <Tilt max={3}>
+            <MarketCard kit={kit} />
+          </Tilt>
         </Reveal>
         <div className="grid gap-6 sm:gap-8 lg:grid-cols-2 lg:items-start">
           <Reveal delay={live ? 0 : 0.1}>

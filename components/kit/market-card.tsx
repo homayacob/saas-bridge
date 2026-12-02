@@ -59,7 +59,7 @@ function RangeBar({
           className="absolute top-0 -translate-x-1/2"
           initial={reduce ? false : { left: "0%" }}
           animate={{ left: pos(p0) }}
-          transition={{ duration: 0.45, ease: "easeOut" }}
+          transition={{ type: "spring", stiffness: 110, damping: 15 }}
         >
           <span className="block whitespace-nowrap rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-navy">Biz</span>
           <span className="mx-auto mt-0.5 block h-7 w-0.5 bg-white" />
@@ -69,7 +69,7 @@ function RangeBar({
             className="absolute top-7 -translate-x-1/2"
             initial={reduce ? false : { left: "0%" }}
             animate={{ left: pos(rec) }}
-            transition={{ duration: 0.45, ease: "easeOut", delay: 0.1 }}
+            transition={{ type: "spring", stiffness: 110, damping: 15, delay: 0.15 }}
           >
             <span className="mx-auto block h-7 w-0.5 bg-brass-light" />
             <span className="block whitespace-nowrap rounded bg-brass-light px-1.5 py-0.5 text-[10px] font-semibold text-navy">Öneri</span>
