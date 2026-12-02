@@ -30,15 +30,17 @@ export function NewsCard({ kit }: { kit: Kit }) {
       </Section>
     );
   }
+  const relevant = n.items.filter((x) => x.impact !== "neutral");
+  const neutral = n.items.filter((x) => x.impact === "neutral");
   return (
     <Section id="haber" title="Haber sinyalleri" eyebrow={`Güncel haberler · “${n.query}”`} icon={<Newspaper size={22} />}>
       <p className="rounded-xl border border-navy/10 bg-mist p-4 text-[15px] leading-snug text-navy">
         <span className="font-semibold">Fiyat bağlamı: </span>
         {n.takeaway}
       </p>
-      {n.items.length > 0 ? (
+      {relevant.length > 0 ? (
         <ul className="mt-4 space-y-3">
-          {n.items.map((it, i) => {
+          {relevant.map((it, i) => {
             const imp = IMPACT[it.impact] ?? IMPACT.neutral;
             return (
               <li key={i} className="rounded-xl border border-line bg-page/60 p-4">
@@ -68,7 +70,23 @@ export function NewsCard({ kit }: { kit: Kit }) {
           })}
         </ul>
       ) : (
-        <p className="mt-3 text-sm text-muted">Bu ürün için fiyatı etkileyecek güncel bir haber bulunamadı.</p>
+        <p className="mt-3 text-sm text-muted">Fiyatı etkileyecek güncel bir haber yok.</p>
+      )}
+      {neutral.length > 0 && (
+        <details className="mt-3 text-sm">
+          <summary className="min-h-11 cursor-pointer py-2 font-medium text-navy-2">Diğer haberler ({neutral.length})</summary>
+          <ul className="mt-1 space-y-2">
+            {neutral.map((it, i) => (
+              <li key={i} className="rounded-lg border border-line bg-page/60 p-3">
+                <p className="text-ink">{it.summary}</p>
+                <a href={it.url} target="_blank" rel="noreferrer" className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs text-navy-2 underline-offset-2 hover:underline">
+                  {it.source}
+                  {fmtDate(it.date) ? ` · ${fmtDate(it.date)}` : ""} <ExternalLink size={12} aria-hidden />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       <p className="mt-4 text-xs text-muted">
         Haberler fiyat formülünü değiştirmez; önerinin yanında karar bağlamı olarak gösterilir. Son kararı ekip verir.

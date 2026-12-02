@@ -84,6 +84,37 @@ function StartingView() {
   );
 }
 
+const EXAMPLES = [
+  { label: "JBL Flip 6", site: "Vatan", url: "https://www.vatanbilgisayar.com/jbl-flip6-bluetooth-hoparlor-siyah.html" },
+  { label: "Philips Airfryer XXL", site: "Trendyol", url: "https://www.trendyol.com/philips/premium-airfryer-xxl-rapid-air-teknolojisi-7-2-lt-1-4-kg-fat-removal-teknolojisi-hd9650-90-p-14262809" },
+  { label: "La Roche-Posay SPF50+", site: "Trendyol", url: "https://www.trendyol.com/la-roche-posay/anthelios-uvmune-400-invisible-fluid-tum-cilt-tipleri-icin-yuksek-koruma-spf50-yuz-gunes-kremi-50ml-p-5770567" },
+  { label: "Sony DualSense", site: "MediaMarkt", url: "https://www.mediamarkt.com.tr/tr/product/_sony-playstation-5-dualsense-controller-ios-kablolu-ve-kablosuz-oyun-kolu-beyaz-153347180.html" },
+];
+
+const STEPS = [
+  { title: "Ürün linkini yapıştırın", text: "Pazaryeri, marka sitesi ya da mağaza sayfası." },
+  { title: "Ajan ~1 dakikada tarar", text: "Rakip fiyat ve stokları, müşteri sesini ve haberleri canlı toplar." },
+  { title: "Kanıtlı kit hazır", text: "Fiyat önerisi, metin, görsel ve video — paylaşın ya da PDF indirin." },
+];
+
+function StepsStrip() {
+  return (
+    <ol aria-label="Nasıl çalışır" className="mx-auto mt-5 grid max-w-2xl gap-2 text-left sm:grid-cols-3 lg:mx-0">
+      {STEPS.map((st, i) => (
+        <li key={st.title} className="flex items-start gap-3 rounded-xl border border-line bg-white/80 p-3 backdrop-blur">
+          <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy text-sm font-semibold text-white">
+            {i + 1}
+          </span>
+          <span>
+            <span className="block text-sm font-semibold text-navy">{st.title}</span>
+            <span className="block text-[13px] leading-snug text-muted">{st.text}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function TrustStrip() {
   const items = [
     { icon: Link2, title: "Her rakam kaynaklı", text: "Her fiyat ve yorum, alındığı sayfaya ve saate bağlanır." },
@@ -112,6 +143,7 @@ function TrustStrip() {
 export function HomeClient({ samples, children }: { samples: Sample[]; children: ReactNode }) {
   const [url, setUrl] = useState("");
   const [name, setName] = useState("");
+  const [showName, setShowName] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [kit, setKit] = useState<Kit | null>(null);
@@ -122,9 +154,13 @@ export function HomeClient({ samples, children }: { samples: Sample[]; children:
 
   async function start(e: React.FormEvent) {
     e.preventDefault();
+    await run(url, name);
+  }
+
+  async function run(target: string, targetName: string) {
     setError(null);
     setStreamError(null);
-    if (!isProductUrl(url)) {
+    if (!isProductUrl(target)) {
       setError("Geçerli bir ürün linki girin (https://… ile başlayan ürün sayfası).");
       urlRef.current?.focus();
       return;
@@ -136,7 +172,7 @@ export function HomeClient({ samples, children }: { samples: Sample[]; children:
       const res = await fetch("/api/run", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(team ? { "x-team-token": team } : {}) },
-        body: JSON.stringify({ url: url.trim(), name: name.trim() || undefined }),
+        body: JSON.stringify({ url: target.trim(), name: targetName.trim() || undefined }),
       });
       if (res.status === 429) {
         const j = await res.json().catch(() => ({}));
@@ -221,7 +257,7 @@ export function HomeClient({ samples, children }: { samples: Sample[]; children:
       </header>
       <section className="hero-surface relative overflow-hidden border-b border-line">
         <div className="mx-auto grid max-w-6xl items-center gap-2 px-4 pb-14 pt-4 sm:px-6 sm:pb-20 lg:grid-cols-[1.05fr_1fr] lg:gap-6 lg:pt-14">
-          <HeroVisual className="relative order-first h-[250px] w-full sm:h-[320px] lg:order-last lg:h-[540px]" />
+          <HeroVisual className="relative order-first h-[150px] w-full sm:h-[300px] lg:order-last lg:h-[540px]" />
           <div className="relative text-center lg:text-left">
             <motion.p
               initial={reduce ? false : { opacity: 0, y: 8 }}
@@ -235,7 +271,7 @@ export function HomeClient({ samples, children }: { samples: Sample[]; children:
               initial={reduce ? false : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: "easeOut", delay: 0.05 }}
-              className="mt-4 font-display text-[2.15rem] font-semibold leading-[1.1] text-navy sm:text-5xl lg:text-[3.4rem]"
+              className="mt-3 font-display text-[1.9rem] font-semibold leading-[1.12] text-navy sm:mt-4 sm:text-5xl lg:text-[3.4rem]"
             >
               Ürün linkini <span className="text-gold-gradient">kaynaklı bir satış kararına</span> çevirin.
             </motion.h1>
@@ -243,7 +279,7 @@ export function HomeClient({ samples, children }: { samples: Sample[]; children:
               initial={reduce ? false : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: "easeOut", delay: 0.1 }}
-              className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-muted sm:text-lg lg:mx-0"
+              className="mx-auto mt-4 hidden max-w-xl text-base leading-relaxed text-muted sm:block sm:text-lg lg:mx-0"
             >
               Rakip fiyat ve stokları, müşteri yorumlarını canlı toplar; şeffaf bir fiyat önerisi, satışa hazır metin, görsel ve video hazırlar.
             </motion.p>
@@ -253,7 +289,7 @@ export function HomeClient({ samples, children }: { samples: Sample[]; children:
               initial={reduce ? false : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: "easeOut", delay: 0.15 }}
-              className="mx-auto mt-7 max-w-2xl rounded-2xl border border-line bg-white/90 p-4 text-left shadow-[0_24px_60px_-30px_rgba(15,23,42,0.35)] backdrop-blur sm:p-5 lg:mx-0"
+              className="mx-auto mt-5 max-w-2xl rounded-2xl border border-line bg-white/90 p-4 text-left shadow-[0_24px_60px_-30px_rgba(15,23,42,0.35)] backdrop-blur sm:mt-7 sm:p-5 lg:mx-0"
             >
               <label htmlFor="url" className="text-sm font-semibold text-ink">
                 Ürün sayfası linki
@@ -276,22 +312,35 @@ export function HomeClient({ samples, children }: { samples: Sample[]; children:
                   {error}
                 </p>
               )}
-              <label htmlFor="name" className="mt-4 block text-sm font-semibold text-ink">
-                Ürün adı <span className="font-normal text-muted">(isteğe bağlı, eşleşmeyi güçlendirir)</span>
-              </label>
-              <input
-                id="name"
-                type="text"
-                placeholder="ör. JBL Flip 6"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="mt-1.5 h-12 w-full rounded-xl border border-line bg-white px-4 text-base text-ink transition-shadow placeholder:text-muted/70 focus:border-navy-2 focus:shadow-[0_0_0_4px_rgba(30,58,138,0.12)]"
-              />
+              {showName ? (
+                <>
+                  <label htmlFor="name" className="mt-4 block text-sm font-semibold text-ink">
+                    Ürün adı <span className="font-normal text-muted">(isteğe bağlı, eşleşmeyi güçlendirir)</span>
+                  </label>
+                  <input
+                    id="name"
+                    type="text"
+                    placeholder="ör. JBL Flip 6"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    autoFocus
+                    className="mt-1.5 h-12 w-full rounded-xl border border-line bg-white px-4 text-base text-ink transition-shadow placeholder:text-muted/70 focus:border-navy-2 focus:shadow-[0_0_0_4px_rgba(30,58,138,0.12)]"
+                  />
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowName(true)}
+                  className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-navy-2 underline-offset-2 hover:underline"
+                >
+                  + Ürün adı ekle (isteğe bağlı)
+                </button>
+              )}
               <motion.button
                 type="submit"
                 whileHover={reduce ? undefined : { y: -1 }}
                 whileTap={reduce ? undefined : { scale: 0.98 }}
-                className="btn-brass mt-5 inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-xl px-6 text-base font-semibold text-white shadow-[0_12px_30px_-12px_rgba(138,110,30,0.8)] sm:w-auto"
+                className="btn-brass mt-3 inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-xl px-6 text-base font-semibold text-white shadow-[0_12px_30px_-12px_rgba(138,110,30,0.8)] sm:w-auto"
               >
                 Satış Kitini Oluştur <ArrowRight aria-hidden size={18} />
               </motion.button>
@@ -300,6 +349,27 @@ export function HomeClient({ samples, children }: { samples: Sample[]; children:
                 Canlı veri · Her rakam kaynaklı · Kişisel veri yok
               </p>
             </motion.form>
+            <div className="mx-auto mt-4 max-w-2xl text-left lg:mx-0">
+              <p className="text-sm font-semibold text-ink">Örnek ürünle deneyin</p>
+              <ul className="mt-2 flex flex-wrap gap-2" aria-label="Örnek ürünler">
+                {EXAMPLES.map((ex) => (
+                  <li key={ex.url}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUrl(ex.url);
+                        void run(ex.url, "");
+                      }}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-white px-3.5 text-sm text-navy transition-colors hover:border-navy-2 hover:bg-mist"
+                    >
+                      <span className="font-semibold">{ex.label}</span>
+                      <span className="text-muted">· {ex.site}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <StepsStrip />
             {limit != null && <RateLimitCard seconds={limit} samples={samples} onReset={() => setLimit(null)} />}
           </div>
         </div>

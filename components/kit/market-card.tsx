@@ -97,10 +97,17 @@ function StockBadge({ inStock, dark }: { inStock: boolean; dark?: boolean }) {
 }
 
 function OffersList({ offers }: { offers: KitOffer[] }) {
-  const sorted = [...offers].sort((a, b) => effective(a) - effective(b));
-  if (!sorted.length) return <p className="text-sm text-white/80">Rakip teklif bulunamadı.</p>;
+  const [showAll, setShowAll] = useState(false);
+  const all = [...offers].sort((a, b) => effective(a) - effective(b));
+  const best = all.filter((o) => o.inStock && CONF[o.match] >= 0.8).slice(0, 5);
+  const sorted = showAll || !best.length ? all : best;
+  if (!all.length) return <p className="text-sm text-white/80">Rakip teklif bulunamadı.</p>;
+  const hidden = all.length - sorted.length;
   return (
     <>
+      <p className="mb-2 text-xs text-white/70">
+        {showAll || !best.length ? `Tüm teklifler (${all.length}), fiyata göre` : `Stoktaki en ucuz ${best.length} güvenilir teklif`}
+      </p>
       {/* Mobile cards */}
       <ul className="space-y-2 md:hidden">
         {sorted.map((o, i) => {
@@ -168,6 +175,16 @@ function OffersList({ offers }: { offers: KitOffer[] }) {
           </tbody>
         </table>
       </div>
+      {(hidden > 0 || showAll) && all.length > best.length && (
+        <button
+          type="button"
+          onClick={() => setShowAll((x) => !x)}
+          aria-expanded={showAll}
+          className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-white/30 px-4 text-sm font-semibold text-white hover:bg-white/10"
+        >
+          {showAll ? "Daha az göster" : `Tümünü göster (${all.length})`}
+        </button>
+      )}
     </>
   );
 }

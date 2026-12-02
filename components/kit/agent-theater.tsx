@@ -1,8 +1,8 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { BrainCircuit, CheckCircle2, PackageSearch, WandSparkles } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { BrainCircuit, Check, CheckCircle2, LoaderCircle, PackageSearch, WandSparkles } from "lucide-react";
+import { useEffect, useState } from "react";
 import type { Kit } from "@/lib/types";
 import { cn } from "../format";
 
@@ -17,6 +17,31 @@ function useElapsed(kit: Kit, live: boolean) {
   }, [running]);
   if (!running) return last;
   return Math.max(last, now - new Date(kit.createdAt).getTime());
+}
+
+
+type StepState = "done" | "running" | "idle" | "failed";
+interface Step { label: string; running: string; done: string; who: string; state: StepState }
+
+/** Plain-language steps derived from the live kit. */
+function deriveSteps(kit: Kit): Step[] {
+  const running = kit.status === "running";
+  const later = kit.phase === "content" || kit.phase === "video";
+  const n = kit.media.nodes;
+  const v = kit.media.video;
+  const s1 = !!kit.product;
+  const s2 = kit.offers.length > 0 || later || !running;
+  const s3 = !!kit.voice || later || !running;
+  const s4 = (!!kit.copy && n.scene !== "running" && n.scene !== "idle") || !running;
+  const s5: StepState = v?.url || n.video === "done" ? "done" : n.video === "failed" ? "failed" : "idle";
+  const st = (ok: boolean): StepState => (ok ? "done" : "idle");
+  return [
+    { label: "Ürün sayfası okunuyor", running: "Ürün sayfası okunuyor", done: "Ürün sayfası okundu", who: "Scrape.do + Wiro", state: st(s1) },
+    { label: "Rakip fiyatlar bulunuyor", running: "Rakip fiyatlar bulunuyor", done: "Rakip fiyatlar bulundu", who: "Akakçe · mağazalar", state: st(s2) },
+    { label: "Yorumlar ve haberler", running: "Yorumlar ve haberler analiz ediliyor", done: "Yorumlar ve haberler analiz edildi", who: "Wiro", state: st(s3) },
+    { label: "Metin ve görseller", running: "Metin ve görseller hazırlanıyor", done: "Metin ve görseller hazır", who: "Wiro + fal", state: st(s4) },
+    { label: "Video", running: "Video üretiliyor", done: "Video hazır", who: "fal · 6 sn", state: s5 },
+  ];
 }
 
 const secs = (ms: number) => `${Math.max(0, Math.round(ms / 1000))} sn`;
@@ -38,65 +63,6 @@ function derive(kit: Kit) {
     wiroBusy, wiroStep: lastWiro?.msg.replace(/^Wiro · /, "").replace(/…$/, "").replace(/ tamam \(.*\)$/, "") ?? "bekliyor",
     falBusy, sceneText, videoText,
   };
-}
-
-function Station({ icon, name, role, value, sub, busy, done }: { icon: ReactNode; name: string; role: string; value: string; sub: string; busy: boolean; done: boolean }) {
-  const reduce = useReducedMotion();
-  return (
-    <div
-      className={cn(
-        "relative min-w-0 rounded-2xl border p-3 transition-colors duration-300 sm:p-5",
-        busy ? "border-brass-light/70 bg-white/[0.09]" : done ? "border-white/25 bg-white/[0.06]" : "border-white/15 bg-white/[0.04]",
-      )}
-    >
-      {busy && !reduce && (
-        <motion.span
-          aria-hidden
-          className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-brass-light/60"
-          animate={{ opacity: [0.25, 0.8, 0.25] }}
-          transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-        />
-      )}
-      <div className="flex items-center gap-3">
-        <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11", busy ? "bg-brass-light text-navy" : "bg-white/10 text-brass-light")}>
-          {icon}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-base font-semibold leading-tight text-white sm:text-lg">{name}</p>
-          <p className="hidden text-xs text-white/70 sm:block">{role}</p>
-        </div>
-        <p className="tnum shrink-0 font-display text-2xl font-semibold text-brass-light md:hidden">{value}</p>
-      </div>
-      <p className="tnum mt-4 hidden font-display text-4xl font-semibold text-brass-light md:block">{value}</p>
-      <p className="mt-2 line-clamp-2 text-sm text-white/85 md:mt-1 md:min-h-10">{sub}</p>
-    </div>
-  );
-}
-
-function Beam({ active }: { active: boolean }) {
-  const reduce = useReducedMotion();
-  return (
-    <div aria-hidden className="flex items-center justify-center">
-      <div className="relative h-5 w-[2px] overflow-hidden rounded-full bg-white/15 md:h-[2px] md:w-full">
-        {active && !reduce && (
-          <>
-            <motion.span
-              className="absolute left-0 h-5 w-[2px] rounded-full bg-gradient-to-b from-transparent via-brass-light to-transparent md:hidden"
-              initial={{ top: "-40%" }}
-              animate={{ top: "110%" }}
-              transition={{ duration: 1.1, repeat: Infinity, ease: "easeOut" }}
-            />
-            <motion.span
-              className="absolute top-0 hidden h-[2px] w-12 rounded-full bg-gradient-to-r from-transparent via-brass-light to-transparent md:block"
-              initial={{ left: "-30%" }}
-              animate={{ left: "110%" }}
-              transition={{ duration: 1.1, repeat: Infinity, ease: "easeOut" }}
-            />
-          </>
-        )}
-      </div>
-    </div>
-  );
 }
 
 /** Live "agent theater": Scrape.do → Wiro → fal with live counters. Compact summary once the kit is done. */
@@ -126,8 +92,10 @@ export function AgentTheater({ kit, live = false }: { kit: Kit; live?: boolean }
     );
   }
 
+  const steps = deriveSteps(kit);
+  const current = steps.findIndex((st) => st.state !== "done");
   return (
-    <section aria-labelledby="sahne-title" className="navy-sheen overflow-hidden rounded-3xl border border-navy p-4 text-white shadow-[0_30px_80px_-40px_rgba(15,23,42,0.8)] sm:p-7">
+    <section aria-labelledby="sahne-title" className="navy-sheen overflow-hidden rounded-2xl border border-navy p-4 text-white shadow-[0_30px_80px_-40px_rgba(15,23,42,0.8)] sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-brass-light">
@@ -137,46 +105,62 @@ export function AgentTheater({ kit, live = false }: { kit: Kit; live?: boolean }
             </span>
             Canlı · ajan çalışıyor
           </p>
-          <h2 id="sahne-title" className="mt-1 font-display text-2xl font-semibold sm:text-3xl">Ajan sahnesi</h2>
+          <h2 id="sahne-title" className="mt-1 font-display text-2xl font-semibold sm:text-3xl">
+            {current >= 0 ? steps[current].running : "Son dokunuşlar"}
+          </h2>
+          <p className="mt-1 text-sm text-white/75">Genelde 40–70 sn sürer · video arka planda tamamlanır.</p>
         </div>
         <p className="tnum font-display text-3xl font-semibold text-white sm:text-4xl" aria-label={`Geçen süre ${secs(elapsed)}`}>
           {secs(elapsed)}
         </p>
       </div>
 
-      <div className="mt-5 grid gap-1 md:grid-cols-[1fr_56px_1fr_56px_1fr] md:items-center md:gap-0">
-        <Station
-          icon={<PackageSearch aria-hidden size={22} />}
-          name="Scrape.do"
-          role="Veriyi canlı getirir"
-          value={`${d.ok}/${Math.max(d.total, 1)}`}
-          sub={d.pending.length ? `${d.pending[0].site} · ${d.pending[0].purpose} taranıyor…` : d.failed ? `${d.failed} kaynak yanıt vermedi` : "Kaynaklar alındı"}
-          busy={d.scrapeBusy}
-          done={!d.scrapeBusy && d.ok > 0}
-        />
-        <Beam active={d.scrapeBusy || d.wiroBusy} />
-        <Station
-          icon={<BrainCircuit aria-hidden size={22} />}
-          name="Wiro"
-          role="Yönetir, seçer, analiz eder"
-          value={`${kit.wiro.calls} çağrı`}
-          sub={d.wiroBusy ? `${d.wiroStep}…` : kit.wiro.calls ? `Son adım: ${d.wiroStep}` : "Bekliyor"}
-          busy={d.wiroBusy}
-          done={!d.wiroBusy && kit.wiro.calls > 0}
-        />
-        <Beam active={d.falBusy || d.wiroBusy} />
-        <Station
-          icon={<WandSparkles aria-hidden size={22} />}
-          name="fal"
-          role="Görsel ve video üretir"
-          value={d.videoText === "hazır" ? "Video hazır" : d.sceneText === "hazır" ? "Sahne hazır" : "Medya"}
-          sub={`Sahne ${d.sceneText} · Video ${d.videoText}`}
-          busy={d.falBusy}
-          done={d.sceneText === "hazır"}
-        />
+      <ol className="mt-5 grid gap-2 md:grid-cols-5" aria-label="Ajan adımları">
+        {steps.map((st, i) => {
+          const on = i === current;
+          return (
+            <li
+              key={st.label}
+              aria-current={on ? "step" : undefined}
+              className={cn(
+                "flex items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors duration-300 md:flex-col md:items-start md:gap-2 md:py-3",
+                on ? "border-brass-light/70 bg-white/[0.1]" : st.state === "done" ? "border-white/20 bg-white/[0.05]" : "border-white/10 bg-transparent",
+              )}
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
+                  st.state === "done" ? "bg-teal text-white" : on ? "bg-brass-light text-navy" : st.state === "failed" ? "bg-brick text-white" : "bg-white/10 text-white/70",
+                )}
+              >
+                {st.state === "done" ? <Check size={16} /> : on ? <LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" /> : i + 1}
+              </span>
+              <span className="min-w-0">
+                <span className={cn("block text-[15px] font-semibold leading-snug", on || st.state === "done" ? "text-white" : "text-white/70")}>
+                  {st.state === "done" ? st.done : st.label}
+                </span>
+                <span className="block text-xs text-white/70">{st.who}</span>
+              </span>
+              <span className="sr-only">{st.state === "done" ? "tamamlandı" : on ? "sürüyor" : st.state === "failed" ? "başarısız" : "bekliyor"}</span>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className="mt-4 flex flex-wrap gap-2 text-xs text-white/85" aria-label="Sponsor istasyonları">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3 py-1">
+          <PackageSearch aria-hidden size={14} className="text-brass-light" /> Scrape.do · <b className="tnum">{d.ok}/{Math.max(d.total, 1)}</b> canlı kaynak
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3 py-1">
+          <BrainCircuit aria-hidden size={14} className="text-brass-light" /> Wiro · <b className="tnum">{kit.wiro.calls}</b> çağrı
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3 py-1">
+          <WandSparkles aria-hidden size={14} className="text-brass-light" /> fal · sahne {d.sceneText}, video {d.videoText}
+        </span>
       </div>
 
-      <div className="mt-5 min-h-12 rounded-xl border border-white/15 bg-black/20 px-4 py-3" aria-live="polite">
+      <div className="mt-3 min-h-11 rounded-xl border border-white/15 bg-black/20 px-4 py-2.5" aria-live="polite">
         <AnimatePresence mode="wait" initial={false}>
           {last && (
             <motion.p
@@ -185,7 +169,7 @@ export function AgentTheater({ kit, live = false }: { kit: Kit; live?: boolean }
               animate={{ opacity: 1, y: 0 }}
               exit={reduce ? undefined : { opacity: 0, y: -6 }}
               transition={{ duration: 0.25, ease: "easeOut" }}
-              className={cn("font-mono text-[15px] leading-6 sm:text-base", last.level === "warn" ? "text-[#fca5a5]" : last.level === "ok" ? "text-[#5eead4]" : "text-white")}
+              className={cn("font-mono text-[13px] leading-6 sm:text-sm", last.level === "warn" ? "text-[#fca5a5]" : last.level === "ok" ? "text-[#5eead4]" : "text-white")}
             >
               <span className="tnum mr-3 text-white/60">{(last.t / 1000).toFixed(1)}s</span>
               {last.msg}
