@@ -3,7 +3,7 @@
 Her blokta sahnede söylenecek metin yer alır.
 
 > **Sahneden önce (teknik kontrol, 16:30 sonrası)**
-> - Sahne laptopunda siteyi bir kez **`/?team=hazirz-sahne-2026`** ile açın. Böylece kullanım limiti demoyu asla durdurmaz.
+> - Sahne laptopunda siteyi bir kez **`/?team=<TEAM_BYPASS_TOKEN (.env.local)>`** ile açın. Böylece kullanım limiti demoyu asla durdurmaz.
 > - Tünel sekmesi ("Public link") ve "Uyanık tut" sekmesi açık kalsın; Mac uykuya geçmesin.
 > - Ana sayfa açık, link alanı boş, PDF indirme klasörü hazır.
 ---
