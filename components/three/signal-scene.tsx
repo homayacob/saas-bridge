@@ -126,7 +126,7 @@ function Nodes({ count, animate, labelEls }: { count: number; animate: boolean; 
 
 export default function SignalScene({ compact = false, reduceMotion = false }: { compact?: boolean; reduceMotion?: boolean }) {
   const animate = !reduceMotion;
-  const count = compact ? 6 : 8;
+  const count = compact ? 4 : 8; // fewer, smaller labels on phones (no overlap)
   const labelEls = useRef<(HTMLSpanElement | null)[]>([]);
   return (
     <div className="relative h-full w-full">
@@ -160,7 +160,7 @@ export default function SignalScene({ compact = false, reduceMotion = false }: {
             ref={(el) => {
               labelEls.current[i] = el;
             }}
-            className="absolute left-0 top-0 whitespace-nowrap rounded-full border border-line bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-navy shadow-sm will-change-transform"
+            className={`absolute left-0 top-0 whitespace-nowrap rounded-full border border-line bg-white/95 font-semibold text-navy shadow-sm will-change-transform ${compact ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-[11px]"}`}
             style={{ transform: "translate(-200px,-200px)" }}
           >
             {l}

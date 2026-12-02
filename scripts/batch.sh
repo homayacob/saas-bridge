@@ -11,4 +11,4 @@ run() {
   echo "$n $id"
 }
 export -f run; export OUT TOK
-grep -oE "https://www\.[^ ]+" docs/01-case-yonergesi.md | head -15 | nl -w1 -s' ' | xargs -P 3 -L 1 bash -c 'run "$0" "$1"'
+grep -oE "https://www\.[^ ]+" docs/01-case-yonergesi.md | head -15 | nl -w1 -s' ' | xargs -P 2 -L 1 bash -c 'run "$0" "$1"'

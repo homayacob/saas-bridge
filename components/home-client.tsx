@@ -344,9 +344,9 @@ export function HomeClient({ samples, children }: { samples: Sample[]; children:
               >
                 Satış Kitini Oluştur <ArrowRight aria-hidden size={18} />
               </motion.button>
-              <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-                <ShieldCheck aria-hidden size={16} className="text-teal" />
-                Canlı veri · Her rakam kaynaklı · Kişisel veri yok
+              <p className="mt-4 flex items-start gap-2 text-sm text-muted">
+                <ShieldCheck aria-hidden size={16} className="mt-0.5 shrink-0 text-teal" />
+                <span>Canlı veri · Her rakam kaynaklı · Kişisel veri yok</span>
               </p>
             </motion.form>
             <div className="mx-auto mt-4 max-w-2xl text-left lg:mx-0">
