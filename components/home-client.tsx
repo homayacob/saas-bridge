@@ -252,6 +252,7 @@ export function HomeClient({ samples, children, user }: { samples: Sample[]; chi
             <a href="#nasil" className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-navy-2 hover:underline">
               Nasıl çalışır
             </a>
+            <a href="/yardim" className="text-sm font-medium text-navy-2 hover:underline">Yardım</a>
             <Link
               href={user ? "/panel" : "/giris"}
               className="inline-flex min-h-11 items-center rounded-lg border border-navy-2/20 px-3 text-sm font-semibold text-navy-2 hover:bg-mist"

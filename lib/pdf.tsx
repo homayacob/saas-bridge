@@ -131,6 +131,9 @@ export function KitPdf({ kit, kitUrl }: { kit: Kit; kitUrl: string }) {
           <View wrap={false} style={{ marginTop: 10 }}>
             <Text style={s.h2}>Haber sinyalleri</Text>
             <Text style={{ fontSize: 9, marginBottom: 4 }}>Fiyat bağlamı: {kit.news.takeaway}</Text>
+            {(kit.news.ideas ?? []).map((idea, i) => (
+              <Text key={`i${i}`} style={{ fontSize: 9 }}>→ Fikir ({idea.type}): {idea.title} — {idea.action}</Text>
+            ))}
             {kit.news.items.map((n, i) => (
               <View key={i} style={s.li}>
                 <Text style={{ fontSize: 9 }}>

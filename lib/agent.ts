@@ -198,7 +198,7 @@ export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: 
       kit.news = { items: [], takeaway: "Fiyatı etkileyecek güncel bir haber bulunamadı.", query: q };
       return;
     }
-    const out = await wiro<{ items: { index: number; summary: string; impact: NewsItem["impact"]; why: string }[]; takeaway: string }>(
+    const out = await wiro<{ items: { index: number; summary: string; impact: NewsItem["impact"]; why: string }[]; takeaway: string; ideas?: { title: string; action: string; type: string; fromIndex: number | null }[] }>(
       "haber sinyalleri analizi",
       NEWS_SYSTEM,
       `Ürün: ${product.name} · Marka: ${product.brand ?? "-"} · Kategori: ${product.category ?? "-"} · Bugün: ${new Date().toISOString().slice(0, 10)}\n` +
@@ -208,6 +208,12 @@ export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: 
     kit.news = {
       query: q,
       takeaway: out.takeaway || "Fiyatı etkileyecek güncel bir haber bulunamadı.",
+      ideas: (out.ideas ?? []).slice(0, 3).map((x) => ({
+        title: x.title,
+        action: x.action,
+        type: (["kampanya", "fiyat", "içerik", "stok"].includes(x.type) ? x.type : "kampanya") as "kampanya" | "fiyat" | "içerik" | "stok",
+        newsUrl: x.fromIndex != null ? list[x.fromIndex]?.url : undefined,
+      })),
       items: (out.items ?? [])
         .filter((x) => list[x.index])
         .slice(0, 5)

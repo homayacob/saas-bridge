@@ -1,3 +1,4 @@
+import { SavedKits } from "@/components/favorites";
 import { Clapperboard, Image as ImageIcon, Link2, MessageSquareQuote, PenLine, Scale } from "lucide-react";
 import { HowItWorks } from "@/components/home/how-it-works";
 import { WhyUs } from "@/components/home/why-us";
@@ -24,6 +25,7 @@ export default async function Home() {
     <>
       <HomeClient samples={samples} user={user ? { username: user.username } : null}>
         <main>
+          <SavedKits />
           <WhyUs />
           <section id="icerik" aria-labelledby="icerik-title" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
             <div className="grid items-center gap-12 lg:grid-cols-2">

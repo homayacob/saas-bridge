@@ -1,5 +1,6 @@
 "use client";
 
+import { FavoriteButton } from "../favorites";
 import { Download, Plus, Share2 } from "lucide-react";
 import { useState } from "react";
 import type { Kit } from "@/lib/types";
@@ -72,6 +73,7 @@ export function KitHeader({ kit }: { kit: Kit }) {
             <span className="h-9 w-9 shrink-0 rounded-md bg-mist" aria-hidden />
           )}
           <p className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{kit.product?.name ?? "Ürün taranıyor…"}</p>
+          {kit.product && <FavoriteButton kit={{ id: kit.id, name: kit.product.name, image: kit.media.sceneUrl ?? kit.product.images[0], site: kit.product.site }} />}
           <div className="hidden items-center gap-2 sm:flex">
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full reload resets live run state */}
             <a href="/" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-navy-2 hover:bg-mist">

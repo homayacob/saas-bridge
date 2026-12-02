@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight, ExternalLink, Minus, Newspaper } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ExternalLink, Lightbulb, Minus, Newspaper } from "lucide-react";
 import type { Kit, NewsItem } from "@/lib/types";
 import { cn } from "../format";
 import { Section, Skeleton } from "../ui";
@@ -38,6 +38,26 @@ export function NewsCard({ kit }: { kit: Kit }) {
         <span className="font-semibold">Fiyat bağlamı: </span>
         {n.takeaway}
       </p>
+      {n.ideas && n.ideas.length > 0 && (
+        <div className="mt-4 rounded-xl border border-brass/30 bg-brass/5 p-4">
+          <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.1em] text-brass">
+            <Lightbulb size={16} aria-hidden /> Haberden fikirler
+          </h3>
+          <ol className="mt-2 space-y-2">
+            {n.ideas.map((idea, i) => (
+              <li key={i} className="text-[15px] leading-snug text-ink">
+                <span className="mr-2 rounded-full border border-line bg-white px-2 py-0.5 text-xs font-semibold text-navy-2">{idea.type}</span>
+                <span className="font-semibold">{idea.title}:</span> {idea.action}
+                {idea.newsUrl && (
+                  <a href={idea.newsUrl} target="_blank" rel="noreferrer" className="ml-1 inline-flex items-center gap-1 text-sm text-navy-2 underline-offset-2 hover:underline">
+                    kaynak haber <ExternalLink size={12} aria-hidden />
+                  </a>
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
       {relevant.length > 0 ? (
         <ul className="mt-4 space-y-3">
           {relevant.map((it, i) => {

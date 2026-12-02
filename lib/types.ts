@@ -115,8 +115,16 @@ export interface NewsItem {
   why: string; // short reason for the impact label
 }
 
+export interface NewsIdea {
+  title: string; // short action title (Turkish)
+  action: string; // what the category team should do
+  type: "kampanya" | "fiyat" | "içerik" | "stok";
+  newsUrl?: string; // the news item it comes from
+}
+
 export interface News {
   items: NewsItem[];
+  ideas?: NewsIdea[];
   takeaway: string; // one-sentence pricing context from the news
   query: string;
 }

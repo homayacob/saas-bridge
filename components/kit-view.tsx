@@ -1,5 +1,6 @@
 "use client";
 
+import { RecentTracker } from "./favorites";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
@@ -66,6 +67,7 @@ export function KitView({ kit, live = false }: { kit: Kit; live?: boolean }) {
           </p>
         )}
         <ProductSummary kit={kit} />
+        {kit.product && <RecentTracker kit={{ id: kit.id, name: kit.product.name, image: kit.media.sceneUrl ?? kit.product.images[0], site: kit.product.site }} />}
         <AgentTheater kit={kit} live={live} />
         {kit.warnings?.length > 0 && (
           <ul className="space-y-1 rounded-xl border border-line bg-white p-4 text-sm text-muted" aria-label="Uyarılar">
@@ -115,6 +117,7 @@ export function SiteFooter() {
         </p>
         <nav aria-label="Alt bağlantılar" className="flex flex-wrap gap-x-5 gap-y-2">
           <Link href="/formuller" className="underline underline-offset-2 hover:text-navy-2">Formüller</Link>
+          <Link href="/yardim" className="underline underline-offset-2 hover:text-navy-2">Yardım ve iletişim</Link>
           <span>Fiyat önerileri insan onayıyla uygulanır</span>
         </nav>
       </div>

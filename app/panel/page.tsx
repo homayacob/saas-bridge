@@ -1,3 +1,4 @@
+import { SavedKits } from "@/components/favorites";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { PanelClient } from "@/components/panel-client";
@@ -19,6 +20,7 @@ export default async function PanelPage() {
   return (
     <>
       <AccountSection username={user.username} kits={kits} />
+      <SavedKits always />
       <PanelClient />
     </>
   );

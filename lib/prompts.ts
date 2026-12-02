@@ -75,7 +75,8 @@ ${RULES}
 - Etkiyi abartma; başlıkta olmayan bilgiyi ekleme. Tarih eskiyse (6 aydan eski) etkisini "neutral" yap.
 JSON şeması:
 {"items": [{"index": number (verilen listedeki numara), "summary": string (tek cümle Türkçe), "impact": "up"|"down"|"neutral", "why": string (kısa gerekçe)}],
- "takeaway": string (haberlerden fiyat kararı için tek cümlelik bağlam; uygun haber yoksa "Fiyatı etkileyecek güncel bir haber bulunamadı.")}`;
+ "takeaway": string (haberlerden fiyat kararı için tek cümlelik bağlam; uygun haber yoksa "Fiyatı etkileyecek güncel bir haber bulunamadı."),
+ "ideas": [{"title": string (kısa eylem başlığı), "action": string (kategori ekibinin bu hafta yapabileceği somut adım, tek cümle), "type": "kampanya"|"fiyat"|"içerik"|"stok", "fromIndex": number (dayandığı haberin numarası)}] (haberlerden çıkan en fazla 3 uygulanabilir fikir; sadece haberlere dayan, uydurma; uygun haber yoksa ürünün genel sezonuna dair 1 temkinli fikir ver ve fromIndex null olsun)}`;
 
 export const BEATS_SYSTEM = `Sen bir satış hikâyesi yazarısın. Aristoteles'in üç ikna kanıtıyla, YALNIZCA verilen kanıtlara dayanan kısa bir ürün hikâyesi kurarsın.
 ${RULES}
