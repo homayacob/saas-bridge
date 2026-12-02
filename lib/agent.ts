@@ -1,0 +1,342 @@
+// Agent orchestrator: Scrape.do fetches, Wiro decides and analyses, fal generates.
+import "server-only";
+import { promises as fs } from "fs";
+import path from "path";
+import { amazonPdp, googleSearch, scrape, type ScrapeResult } from "./scrapedo";
+import { wiroJSON } from "./wiro";
+import { editScene, rehost, submitVideo } from "./fal";
+import {
+  akakceResults, asinFrom, embeddedTexts, htmlToText, metaContent, parseJsonLd, reviewCandidates, siteName, stripPII,
+} from "./extract";
+import { CHOOSE_SYSTEM, COPY_SYSTEM, IDENTIFY_SYSTEM, OFFERS_SYSTEM, STORY_SYSTEM, VOICE_SYSTEM } from "./prompts";
+import type { Insight, Kit, KitOffer, Product, Source } from "./types";
+import type { MatchLevel } from "./pricing";
+
+export function newKit(id: string, inputUrl: string, nameQuery?: string): Kit {
+  return {
+    id, createdAt: new Date().toISOString(), inputUrl, nameQuery, status: "running", phase: "collect",
+    product: null, offers: [], voice: null, copy: null,
+    media: { nodes: { product: "idle", story: "idle", scene: "idle", detail: "idle", video: "idle", captions: "idle" } },
+    sources: [], log: [], wiro: { calls: 0, model: "", ms: 0 }, warnings: [],
+  };
+}
+
+async function saveSample(name: string, body: string) {
+  if (process.env.VERCEL) return; // read-only FS on Vercel; samples are collected in local test runs
+  try {
+    const dir = path.join(process.cwd(), "samples");
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(path.join(dir, name), body);
+  } catch {
+    /* ignore */
+  }
+}
+
+const slug = (s: string) => s.replace(/^https?:\/\//, "").replace(/[^a-z0-9]+/gi, "-").slice(0, 60);
+
+interface Identity {
+  name: string; brand: string | null; model: string | null; gtin: string | null; category: string | null;
+  price: number | null; inStock: boolean | null; shippingFree: boolean | null; fasterDelivery: boolean | null;
+  warranty: string | null; warrantyMonths: number | null; installments: boolean | null; sellerRating: number | null;
+  keyFeatures: string[]; searchQuery: string;
+}
+
+export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: (k: Kit) => Promise<void>): Promise<Kit> {
+  const t0 = Date.now();
+  const log = (msg: string, level: "info" | "ok" | "warn" = "info") => {
+    kit.log.push({ t: Date.now() - t0, msg, level });
+    emit(kit);
+  };
+  let sid = 0;
+  const addSource = (url: string, purpose: string): Source => {
+    const s: Source = { id: `S${++sid}`, url, site: siteName(url), purpose, status: "pending" };
+    kit.sources.push(s);
+    emit(kit);
+    return s;
+  };
+  const finish = (s: Source, r: ScrapeResult) => {
+    Object.assign(s, { status: r.ok ? "ok" : "failed", fetchedAt: r.fetchedAt, ms: r.ms, mode: r.mode, error: r.error });
+    log(r.ok ? `${s.site} · ${s.purpose} alındı (${(r.ms / 1000).toFixed(1)} sn)` : `${s.site} · ${s.purpose} yanıt vermedi (${r.error})`, r.ok ? "ok" : "warn");
+    if (r.ok) void saveSample(`${s.id}-${slug(r.url)}-${Date.now()}.${r.body.trimStart().startsWith("{") ? "json" : "html"}`, r.body);
+  };
+  const wiro = async <T,>(label: string, system: string, user: string, maxTokens = 4000): Promise<T> => {
+    log(`Wiro · ${label}…`);
+    const r = await wiroJSON<T>(system, user, { maxTokens });
+    kit.wiro.calls++;
+    kit.wiro.ms += r.ms;
+    kit.wiro.model = r.model;
+    log(`Wiro · ${label} tamam (${(r.ms / 1000).toFixed(1)} sn)`, "ok");
+    return r.data;
+  };
+
+  // ── 1. Input page (Scrape.do) ─────────────────────────────────────────────
+  log("Ajan başladı: ürün sayfası Scrape.do ile canlı taranıyor");
+  const inputSrc = addSource(kit.inputUrl, "Ürün sayfası (fiyat, stok, yorum)");
+  const asin = asinFrom(kit.inputUrl);
+  let page = asin ? await amazonPdp(asin) : await scrape(kit.inputUrl, 50000);
+  if (asin && !page.ok) page = await scrape(kit.inputUrl, 45000);
+  finish(inputSrc, page);
+  if (!page.ok) throw new Error(`Ürün sayfasına ulaşılamadı (${page.error ?? "bilinmeyen hata"}). Linki kontrol edip tekrar deneyin.`);
+
+  const html = page.body;
+  const isJson = html.trimStart().startsWith("{");
+  const ld = isJson ? { images: [] as string[], reviews: [] as string[] } as ReturnType<typeof parseJsonLd> : parseJsonLd(html);
+  const pageText = isJson ? html.slice(0, 14000) : htmlToText(html, 12000);
+  const ogImage = isJson ? undefined : metaContent(html, "og:image");
+  const extraImgs = isJson ? [...new Set(html.match(/https:\/\/m\.media-amazon\.com\/images\/I\/[A-Za-z0-9%._+-]+\.jpg/g) ?? [])] : [];
+  const inputReviews = [...ld.reviews, ...(isJson ? [] : embeddedTexts(html, 40))];
+
+  // ── 2. Wiro ① identify ────────────────────────────────────────────────────
+  const id = await wiro<Identity>(
+    "ürün kimliği çıkarılıyor",
+    IDENTIFY_SYSTEM,
+    `URL: ${kit.inputUrl}\nSite: ${siteName(kit.inputUrl)}\nKullanıcının verdiği ürün adı (varsa): ${kit.nameQuery ?? "-"}\n` +
+      `schema.org: ${JSON.stringify({ name: ld.name, brand: ld.brand, gtin: ld.gtin, mpn: ld.mpn, price: ld.price, availability: ld.availability, rating: ld.rating, reviewCount: ld.reviewCount })}\n\nSayfa metni:\n${pageText}`,
+    2500,
+  );
+  const images = [...new Set([...ld.images, ...(ogImage ? [ogImage] : []), ...extraImgs])]
+    .map((u) => (u.startsWith("//") ? `https:${u}` : u))
+    .filter((u) => /^https?:\/\//.test(u))
+    .slice(0, 8);
+  const rating = id.sellerRating ?? 0;
+  const product: Product = {
+    name: id.name || ld.name || kit.nameQuery || "Ürün",
+    brand: id.brand ?? ld.brand ?? undefined,
+    model: id.model ?? ld.mpn ?? undefined,
+    gtin: id.gtin ?? ld.gtin ?? undefined,
+    category: id.category ?? undefined,
+    site: siteName(kit.inputUrl),
+    url: kit.inputUrl,
+    price: ld.price ?? id.price ?? null,
+    inStock: ld.availability === "in" ? true : ld.availability === "out" ? false : id.inStock,
+    images,
+    rating: ld.rating,
+    reviewCount: ld.reviewCount,
+    keyFeatures: (id.keyFeatures ?? []).slice(0, 6),
+    warranty: id.warranty,
+    advantages: {
+      freeShipping: !!id.shippingFree,
+      fasterDelivery: !!id.fasterDelivery,
+      longerWarranty: (id.warrantyMonths ?? 0) > 24,
+      higherRating: rating >= 9 || (rating > 0 && rating <= 5 && rating >= 4.7),
+      installments: !!id.installments,
+    },
+    searchQuery: id.searchQuery || [id.brand, id.model].filter(Boolean).join(" ") || id.name,
+  };
+  kit.product = product;
+  kit.media.nodes.product = images.length ? "done" : "failed";
+  log(`Ürün: ${product.name}${product.price ? ` · ${product.price} TL` : ""}`, "ok");
+  if (onCheckpoint) void onCheckpoint(kit);
+
+  // ── 3. Media track (fal), runs in parallel ───────────────────────────────
+  const media = mediaTrack(kit, product, log, wiro).catch((e) => {
+    kit.media.error = (e as Error).message;
+    log(`Medya: ${(e as Error).message}`, "warn");
+  });
+
+  // ── 4. Source choice (Wiro ②) ────────────────────────────────────────────
+  const reviewCands = reviewCandidates(kit.inputUrl);
+  const akSearchUrl = `https://www.akakce.com/arama/?q=${encodeURIComponent(product.searchQuery)}`;
+  const akSrc = addSource(akSearchUrl, "Fiyat karşılaştırma araması");
+  const akSearch = await scrape(akSearchUrl, 30000);
+  finish(akSrc, akSearch);
+  const akList = akSearch.ok ? akakceResults(akSearch.body) : [];
+  let google: { title: string; link: string }[] = [];
+  if (akList.length === 0) {
+    log("Akakçe sonuç vermedi; Google araması (Scrape.do) deneniyor", "warn");
+    const inputHost = new URL(kit.inputUrl).hostname;
+    google = (await googleSearch(`${product.searchQuery} fiyat`)).filter((g) => g.link && !g.link.includes(inputHost) && !/akakce|cimri|epey|youtube|wikipedia/.test(g.link));
+  }
+  kit.phase = "analyse";
+  const choice = await wiro<{ akakceIndex: number | null; akakceMatch: MatchLevel | "none"; reviewUrls: string[]; googleUrls: string[]; reason: string }>(
+    "kaynak seçimi",
+    CHOOSE_SYSTEM,
+    `Ürün: ${JSON.stringify({ name: product.name, brand: product.brand, model: product.model, gtin: product.gtin })}\n` +
+      `Akakçe sonuçları:\n${akList.map((r, i) => `[${i}] ${r.title} — ${r.url}`).join("\n") || "(yok)"}\n` +
+      `Yorum/soru-cevap adayları:\n${reviewCands.map((c) => `${c.kind}: ${c.url}`).join("\n") || "(yok)"}\n` +
+      `Google sonuçları:\n${google.map((g) => `${g.title} — ${g.link}`).join("\n") || "(verilmedi)"}`,
+    1500,
+  );
+  if (choice.reason) log(`Kaynak kararı: ${choice.reason}`);
+
+  // ── 5. Fetch chosen sources in parallel ──────────────────────────────────
+  const akPick = choice.akakceIndex != null && choice.akakceMatch !== "none" ? akList[choice.akakceIndex] : undefined;
+  const reviewUrls = (choice.reviewUrls ?? []).filter((u) => reviewCands.some((c) => c.url === u)).slice(0, 2);
+  const googleUrls = (choice.googleUrls ?? []).filter((u) => google.some((g) => g.link === u)).slice(0, 3);
+
+  const offersTask = (async () => {
+    const pages: { src: Source; r: ScrapeResult; match: MatchLevel }[] = [];
+    const jobs: Promise<void>[] = [];
+    if (akPick) {
+      const s = addSource(akPick.url, "Satıcı fiyat ve stokları");
+      jobs.push(scrape(akPick.url, 40000).then((r) => { finish(s, r); if (r.ok) pages.push({ src: s, r, match: choice.akakceMatch as MatchLevel }); }));
+    }
+    for (const u of googleUrls) {
+      const s = addSource(u, "Rakip mağaza ürün sayfası");
+      jobs.push(scrape(u, 40000).then((r) => { finish(s, r); if (r.ok) pages.push({ src: s, r, match: "name" }); }));
+    }
+    await Promise.all(jobs);
+    if (!pages.length) {
+      log("Rakip fiyatı bulunamadı", "warn");
+      return;
+    }
+    const body = pages
+      .map((p) => `### Kaynak ${p.src.id} (${p.src.site}, varsayılan eşleşme: ${p.match})\n${p.src.site === "Akakçe" ? htmlToText(p.r.body, 14000) : htmlToText(p.r.body, 5000)}`)
+      .join("\n\n");
+    const out = await wiro<{ offers: { site: string; seller: string | null; price: number; shipping: number; inStock: boolean; match: MatchLevel; isOurs: boolean; note: string | null; sourceId?: string }[] }>(
+      "satıcı teklifleri çıkarılıyor",
+      OFFERS_SYSTEM + `\nHer teklif için "sourceId" alanına teklifin okunduğu kaynak kimliğini yaz (ör. "S3").`,
+      `Bizim mağazamız: ${product.site}\nBizim ürün: ${product.name} (model: ${product.model ?? "-"}, gtin: ${product.gtin ?? "-"})\n\n${body}`,
+      3500,
+    );
+    const ourHost = product.site.toLowerCase();
+    kit.offers = (out.offers ?? [])
+      .filter((o) => !o.isOurs && !o.site.toLowerCase().includes(ourHost) && Number.isFinite(o.price) && o.price > 0)
+      .map((o): KitOffer => {
+        const src = pages.find((p) => p.src.id === o.sourceId) ?? pages[0];
+        return {
+          site: o.site, seller: o.seller ?? undefined, price: o.price, shipping: o.shipping || 0, inStock: !!o.inStock,
+          match: (["gtin", "model", "name"].includes(o.match) ? o.match : src.match) as MatchLevel,
+          url: src.r.url, sourceUrl: src.r.url, scrapedAt: src.r.fetchedAt, note: o.note ?? undefined,
+        };
+      });
+    log(`${kit.offers.length} satıcı teklifi bulundu`, kit.offers.length ? "ok" : "warn");
+  })();
+
+  const voiceTask = (async () => {
+    const texts: { sid: string; text: string }[] = inputReviews.map((t) => ({ sid: inputSrc.id, text: t }));
+    if (inputReviews.length === 0 && !isJson) {
+      // fall back to page text near reviews
+      const idx = pageText.search(/yorum|değerlendirme|soru/i);
+      if (idx >= 0) texts.push({ sid: inputSrc.id, text: pageText.slice(idx, idx + 4000) });
+    }
+    if (isJson) texts.push({ sid: inputSrc.id, text: html.slice(0, 8000) });
+    await Promise.all(
+      reviewUrls.map(async (u) => {
+        const kind = reviewCands.find((c) => c.url === u)?.kind === "qa" ? "Soru-cevap" : "Yorumlar";
+        const s = addSource(u, kind);
+        const r = await scrape(u, 40000);
+        finish(s, r);
+        if (!r.ok) return;
+        const emb = embeddedTexts(r.body, 60);
+        if (emb.length) emb.forEach((t) => texts.push({ sid: s.id, text: t }));
+        else texts.push({ sid: s.id, text: htmlToText(r.body, 6000) });
+      }),
+    );
+    if (!texts.length) {
+      kit.voice = { praise: [], complaints: [], questions: [], giveUp: [], accessibility: [], sampleSize: 0 };
+      log("Yorum ya da soru-cevap bulunamadı", "warn");
+      return;
+    }
+    let budget = 16000;
+    const lines: string[] = [];
+    for (const t of texts) {
+      const line = `[${t.sid}] ${stripPII(t.text).slice(0, 700)}`;
+      if (budget - line.length < 0) break;
+      budget -= line.length;
+      lines.push(line);
+    }
+    type RawInsight = { text: string; sources: string[] };
+    const v = await wiro<{ praise: RawInsight[]; complaints: RawInsight[]; questions: RawInsight[]; giveUp: RawInsight[]; accessibility: RawInsight[] }>(
+      "müşteri sesi analizi",
+      VOICE_SYSTEM,
+      `Ürün: ${product.name}\nKaynak kimlikleri: ${kit.sources.map((s) => `${s.id}=${s.site} ${s.purpose}`).join("; ")}\n\nMetinler:\n${lines.join("\n")}`,
+      3000,
+    );
+    const map = (arr: RawInsight[] | undefined, n: number): Insight[] =>
+      (arr ?? []).slice(0, n).map((x) => ({
+        text: x.text,
+        sources: [...new Set((x.sources ?? []).map((sidv) => kit.sources.find((s) => s.id === sidv)?.url).filter(Boolean) as string[])],
+      })).map((x) => ({ ...x, sources: x.sources.length ? x.sources : [kit.inputUrl] }));
+    kit.voice = {
+      praise: map(v.praise, 3), complaints: map(v.complaints, 3), questions: map(v.questions, 5),
+      giveUp: map(v.giveUp, 3), accessibility: map(v.accessibility, 4), sampleSize: lines.length,
+    };
+    emit(kit);
+  })();
+
+  await Promise.all([offersTask.catch((e) => log(`Teklif analizi: ${(e as Error).message}`, "warn")), voiceTask.catch((e) => log(`Müşteri sesi: ${(e as Error).message}`, "warn"))]);
+
+  // ── 6. Copy (Wiro ⑤) ─────────────────────────────────────────────────────
+  kit.phase = "content";
+  try {
+    const voice = kit.voice;
+    const c = await wiro<{ title: string; short: string; plain: string; faq: { q: string; a: string } }>(
+      "ürün sayfası metni yazılıyor",
+      COPY_SYSTEM,
+      `Ürün: ${product.name}\nMarka: ${product.brand ?? "-"}\nDoğrulanmış özellikler: ${product.keyFeatures.join("; ") || "-"}\nGaranti: ${product.warranty ?? "-"}\n` +
+        `Övülenler: ${voice?.praise.map((x) => x.text).join("; ") || "-"}\nŞikâyetler: ${voice?.complaints.map((x) => x.text).join("; ") || "-"}\n` +
+        `Sorular: ${voice?.questions.map((x) => x.text).join("; ") || "-"}`,
+      2000,
+    );
+    kit.copy = { ...c, sources: [...new Set([kit.inputUrl, ...(voice ? [...voice.praise, ...voice.questions].flatMap((x) => x.sources) : [])])] };
+    emit(kit);
+  } catch (e) {
+    log(`Metin yazımı: ${(e as Error).message}`, "warn");
+  }
+
+  // ── 7. Wait for media submission, wrap up ────────────────────────────────
+  await media;
+  const okCount = kit.sources.filter((s) => s.status === "ok").length;
+  if (okCount < 2) kit.warnings.push("Yalnızca 1 kaynaktan veri alındı; fiyat önerisi düşük güvenlidir.");
+  kit.status = "done";
+  kit.phase = kit.media.video && !kit.media.video.url ? "video" : "content";
+  log(`Satış Kiti hazır (${((Date.now() - t0) / 1000).toFixed(0)} sn · ${okCount} canlı kaynak · ${kit.wiro.calls} Wiro çağrısı)`, "ok");
+  return kit;
+}
+
+async function mediaTrack(
+  kit: Kit,
+  product: Product,
+  log: (m: string, l?: "info" | "ok" | "warn") => void,
+  wiro: <T>(label: string, system: string, user: string, maxTokens?: number) => Promise<T>,
+) {
+  const n = kit.media.nodes;
+  if (!product.images.length) {
+    n.story = n.scene = n.detail = n.video = n.captions = "failed";
+    throw new Error("Ürün fotoğrafı bulunamadı; görsel üretilemedi");
+  }
+  n.story = "running";
+  const sb = await wiro<{ story: { title: string; text: string }[]; scenePrompt: string; sceneAlt: string; motionPrompt: string; captions: { start: number; end: number; text: string }[] }>(
+    "video hikâyesi yazılıyor",
+    STORY_SYSTEM,
+    `Ürün: ${product.name}\nMarka: ${product.brand ?? "-"}\nKategori: ${product.category ?? "-"}\nDoğrulanmış özellikler: ${product.keyFeatures.join("; ") || "-"}\nGerçek fotoğraf sayısı: ${product.images.length}`,
+    2000,
+  );
+  kit.media.story = sb.story?.slice(0, 2);
+  kit.media.scenePrompt = sb.scenePrompt;
+  kit.media.sceneAlt = sb.sceneAlt;
+  kit.media.captions = (sb.captions ?? []).slice(0, 3).map((c) => ({ start: Math.max(0, +c.start || 0), end: Math.min(6, +c.end || 6), text: c.text }));
+  n.story = "done";
+  n.captions = kit.media.captions.length ? "done" : "failed";
+  n.scene = "running";
+  n.detail = "running";
+  log("fal · kullanım sahnesi üretiliyor (gerçek fotoğraftan)");
+
+  const [src, second] = await Promise.all([
+    rehost(product.images[0], product.url),
+    product.images[1] ? rehost(product.images[1], product.url) : Promise.resolve(null),
+  ]);
+  kit.media.detailUrl = second ?? src;
+  kit.media.detailIsReal = !!second;
+  n.detail = "done";
+  try {
+    kit.media.sceneUrl = await editScene(src, sb.scenePrompt);
+    n.scene = "done";
+    log("fal · kullanım sahnesi hazır", "ok");
+  } catch (e) {
+    n.scene = "failed";
+    n.video = "failed";
+    throw new Error(`Sahne görseli üretilemedi: ${(e as Error).message}`);
+  }
+  n.video = "running";
+  try {
+    const job = await submitVideo(kit.media.sceneUrl, second, sb.motionPrompt);
+    kit.media.video = { ...job, status: "IN_QUEUE" };
+    log("fal · 6 sn video kuyruğa alındı (sahne → detay)", "ok");
+  } catch (e) {
+    n.video = "failed";
+    kit.media.video = undefined;
+    throw new Error(`Video başlatılamadı: ${(e as Error).message}`);
+  }
+}

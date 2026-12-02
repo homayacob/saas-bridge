@@ -1,0 +1,118 @@
+// Scrape.do client — live fetch on every request (no cache).
+import "server-only";
+
+export interface ScrapeResult {
+  url: string;
+  ok: boolean;
+  status: number;
+  body: string;
+  ms: number;
+  fetchedAt: string;
+  mode: string;
+  error?: string;
+}
+
+interface Mode {
+  name: string;
+  render?: boolean;
+  super?: boolean;
+  geo?: boolean;
+}
+
+const BLOCK_MARKERS = [
+  "Access Denied",
+  "captcha",
+  "Just a moment",
+  "cf-chl",
+  "Güvenlik doğrulaması",
+  "Request unsuccessful",
+  "Pardon Our Interruption",
+];
+
+function looksBlocked(body: string) {
+  if (body.length < 3000) return true;
+  const head = body.slice(0, 20000);
+  return BLOCK_MARKERS.some((m) => head.includes(m));
+}
+
+/** Attempt order per domain (cheapest first, escalate on block). */
+export function modesFor(url: string): Mode[] {
+  const host = new URL(url).hostname;
+  const plain: Mode = { name: "plain", geo: true };
+  const render: Mode = { name: "render", render: true, geo: true };
+  const sup: Mode = { name: "super", super: true, geo: true };
+  const supRender: Mode = { name: "super+render", super: true, render: true, geo: true };
+  if (/hepsiburada|decathlon|cimri|epey|n11/.test(host)) return [sup, supRender];
+  if (/toyzzshop|mediamarkt/.test(host)) return [render, supRender];
+  if (/amazon\./.test(host)) return [sup, supRender];
+  return [plain, render, supRender];
+}
+
+async function once(url: string, mode: Mode, timeoutMs: number): Promise<ScrapeResult> {
+  const token = process.env.SCRAPEDO_TOKEN;
+  const started = Date.now();
+  const fetchedAt = new Date().toISOString();
+  if (!token) return { url, ok: false, status: 0, body: "", ms: 0, fetchedAt, mode: mode.name, error: "SCRAPEDO_TOKEN missing" };
+  const qs = new URLSearchParams({ token, url });
+  if (mode.render) qs.set("render", "true");
+  if (mode.super) qs.set("super", "true");
+  if (mode.geo) qs.set("geoCode", "tr");
+  qs.set("timeout", String(Math.max(5000, timeoutMs - 2000)));
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(`https://api.scrape.do/?${qs}`, { signal: ctrl.signal, cache: "no-store" });
+    const body = await res.text();
+    const ok = res.ok && !looksBlocked(body);
+    return { url, ok, status: res.status, body, ms: Date.now() - started, fetchedAt, mode: mode.name, error: ok ? undefined : `HTTP ${res.status}${res.ok ? " (engellendi/boş)" : ""}` };
+  } catch (e) {
+    const aborted = (e as Error).name === "AbortError";
+    return { url, ok: false, status: 0, body: "", ms: Date.now() - started, fetchedAt, mode: mode.name, error: aborted ? "zaman aşımı" : (e as Error).message };
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+/** Fetch with escalation; stays within roughly `budgetMs`. */
+export async function scrape(url: string, budgetMs = 40000): Promise<ScrapeResult> {
+  const deadline = Date.now() + budgetMs;
+  let last: ScrapeResult | null = null;
+  for (const mode of modesFor(url)) {
+    const left = deadline - Date.now();
+    if (left < 6000) break;
+    last = await once(url, mode, Math.min(left, mode.render ? 35000 : 25000));
+    if (last.ok) return last;
+  }
+  return last ?? { url, ok: false, status: 0, body: "", ms: 0, fetchedAt: new Date().toISOString(), mode: "none", error: "zaman aşımı" };
+}
+
+/** Scrape.do Amazon plugin (structured product data). */
+export async function amazonPdp(asin: string): Promise<ScrapeResult> {
+  const token = process.env.SCRAPEDO_TOKEN!;
+  const started = Date.now();
+  const fetchedAt = new Date().toISOString();
+  const url = `https://www.amazon.com.tr/dp/${asin}`;
+  try {
+    const qs = new URLSearchParams({ token, asin, geocode: "tr" });
+    const res = await fetch(`https://api.scrape.do/plugin/amazon/pdp?${qs}`, { cache: "no-store", signal: AbortSignal.timeout(30000) });
+    const body = await res.text();
+    return { url, ok: res.ok && body.length > 200, status: res.status, body, ms: Date.now() - started, fetchedAt, mode: "amazon-plugin", error: res.ok ? undefined : `HTTP ${res.status}` };
+  } catch (e) {
+    return { url, ok: false, status: 0, body: "", ms: Date.now() - started, fetchedAt, mode: "amazon-plugin", error: (e as Error).message };
+  }
+}
+
+/** Scrape.do Google Search plugin (fallback source discovery). */
+export async function googleSearch(q: string): Promise<{ title: string; link: string; snippet?: string }[]> {
+  const token = process.env.SCRAPEDO_TOKEN!;
+  try {
+    const qs = new URLSearchParams({ token, q, gl: "tr", hl: "tr" });
+    const res = await fetch(`https://api.scrape.do/plugin/google/search?${qs}`, { cache: "no-store", signal: AbortSignal.timeout(25000) });
+    if (!res.ok) return [];
+    const j = await res.json();
+    const items = j.organic_results ?? j.organicResults ?? j.results ?? [];
+    return items.slice(0, 10).map((r: Record<string, string>) => ({ title: r.title, link: r.link ?? r.url, snippet: r.snippet }));
+  } catch {
+    return [];
+  }
+}

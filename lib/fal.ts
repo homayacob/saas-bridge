@@ -1,0 +1,89 @@
+// fal media generation — image edit from the real product photo, then image-to-video.
+import "server-only";
+import { fal } from "@fal-ai/client";
+
+let configured = false;
+function client() {
+  if (!configured) {
+    fal.config({ credentials: process.env.FAL_KEY });
+    configured = true;
+  }
+  return fal;
+}
+
+export const IMAGE_MODEL = "fal-ai/nano-banana/edit";
+export const VIDEO_MODEL_PAIR = "fal-ai/bytedance/seedance/v1/pro/image-to-video"; // supports end_image_url
+export const VIDEO_MODEL_SINGLE = "fal-ai/bytedance/seedance/v1/pro/fast/image-to-video";
+
+const UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+
+/** Download a product image server-side and re-host it on fal storage (avoids CDN hotlink blocks). */
+export async function rehost(imageUrl: string, referer?: string): Promise<string> {
+  try {
+    const res = await fetch(imageUrl, {
+      headers: { "User-Agent": UA, ...(referer ? { Referer: referer } : {}) },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const type = res.headers.get("content-type") || "image/jpeg";
+    if (!type.startsWith("image/")) throw new Error("görsel değil");
+    const blob = new Blob([await res.arrayBuffer()], { type });
+    return await client().storage.upload(blob);
+  } catch {
+    return imageUrl; // fall back to direct URL
+  }
+}
+
+/** Usage scene from the real photo; the product must stay identical. */
+export async function editScene(imageUrl: string, scenePrompt: string): Promise<string> {
+  const prompt =
+    `${scenePrompt}\n\nKeep the product exactly identical to the reference photo: same shape, proportions, colors, logo, text, buttons and materials. ` +
+    `Do not add, remove or change any product feature, accessory or text. Change only the background, surface, lighting and surroundings. ` +
+    `Photorealistic, natural light, premium e-commerce lifestyle photo, no text overlays, no watermarks.`;
+  const r = await client().subscribe(IMAGE_MODEL, {
+    input: { prompt, image_urls: [imageUrl], num_images: 1, aspect_ratio: "4:5", output_format: "jpeg" },
+  });
+  const data = r.data as { images?: { url: string }[] };
+  const url = data.images?.[0]?.url;
+  if (!url) throw new Error("fal görsel döndürmedi");
+  return url;
+}
+
+export interface VideoJob {
+  model: string;
+  requestId: string;
+}
+
+/** Submit a 6 s clip: scene -> detail transition when a second real photo exists. Async (queue). */
+export async function submitVideo(startUrl: string, endUrl: string | null, motionPrompt: string): Promise<VideoJob> {
+  const prompt =
+    `${motionPrompt} Slow, smooth camera movement. The product stays exactly as in the image; no new features, no text, no logos added. ` +
+    `Calm pacing, no flashing or strobing lights, no rapid cuts.`;
+  const model = endUrl ? VIDEO_MODEL_PAIR : VIDEO_MODEL_SINGLE;
+  const input: Record<string, unknown> = {
+    prompt,
+    image_url: startUrl,
+    duration: "6",
+    resolution: "720p",
+    aspect_ratio: "auto",
+    camera_fixed: false,
+  };
+  if (endUrl) input.end_image_url = endUrl;
+  const { request_id } = await client().queue.submit(model, { input: input as never });
+  return { model, requestId: request_id };
+}
+
+export async function videoStatus(job: VideoJob): Promise<{ status: string; url?: string; error?: string }> {
+  const st = await client().queue.status(job.model, { requestId: job.requestId, logs: false });
+  if (st.status === "COMPLETED") {
+    try {
+      const r = await client().queue.result(job.model, { requestId: job.requestId });
+      const data = r.data as { video?: { url: string } };
+      return data.video?.url ? { status: "COMPLETED", url: data.video.url } : { status: "FAILED", error: "video yok" };
+    } catch (e) {
+      return { status: "FAILED", error: (e as Error).message };
+    }
+  }
+  return { status: st.status };
+}

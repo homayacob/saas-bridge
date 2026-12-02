@@ -1,0 +1,99 @@
+import { newKit, runAgent } from "@/lib/agent";
+import { saveKit } from "@/lib/store";
+import type { Kit, RunEvent } from "@/lib/types";
+
+export const maxDuration = 300;
+
+const WINDOW_MS = 10 * 60 * 1000;
+const PER_BROWSER = 3;
+const globalRuns: number[] = []; // per-instance hourly cap (simple)
+
+function validUrl(raw: unknown): URL | null {
+  if (typeof raw !== "string") return null;
+  try {
+    const u = new URL(raw.trim());
+    if (!/^https?:$/.test(u.protocol)) return null;
+    if (!u.hostname.includes(".") || /^(localhost|127\.|10\.|192\.168\.|0\.)/.test(u.hostname)) return null;
+    return u;
+  } catch {
+    return null;
+  }
+}
+
+function readRuns(req: Request): number[] {
+  const m = (req.headers.get("cookie") ?? "").match(/(?:^|;\s*)hz_runs=([^;]+)/);
+  if (!m) return [];
+  try {
+    return (JSON.parse(decodeURIComponent(m[1])) as number[]).filter((t) => typeof t === "number");
+  } catch {
+    return [];
+  }
+}
+
+export async function POST(req: Request) {
+  const body = (await req.json().catch(() => ({}))) as { url?: string; name?: string };
+  const url = validUrl(body.url);
+  if (!url) return Response.json({ error: "Geçerli bir ürün linki girin (https://…)" }, { status: 400 });
+  const name = typeof body.name === "string" ? body.name.trim().slice(0, 120) || undefined : undefined;
+
+  // Rate limit: per browser cookie + global hourly cap; team bypass token for the stage.
+  const now = Date.now();
+  const team = req.headers.get("x-team-token");
+  const bypass = !!team && !!process.env.TEAM_BYPASS_TOKEN && team === process.env.TEAM_BYPASS_TOKEN;
+  const runs = readRuns(req).filter((t) => now - t < WINDOW_MS);
+  if (!bypass) {
+    if (runs.length >= PER_BROWSER) {
+      const retryAfterSec = Math.ceil((WINDOW_MS - (now - Math.min(...runs))) / 1000);
+      return Response.json({ error: "Bu tarayıcıdan 10 dakikada 3 kit sınırına ulaştınız.", retryAfterSec }, { status: 429, headers: { "Retry-After": String(retryAfterSec) } });
+    }
+    while (globalRuns.length && now - globalRuns[0] > 3600_000) globalRuns.shift();
+    const cap = Number(process.env.GLOBAL_HOURLY_CAP || 60);
+    if (globalRuns.length >= cap) {
+      return Response.json({ error: "Saatlik toplam kullanım sınırına ulaşıldı. Lütfen biraz sonra tekrar deneyin.", retryAfterSec: 600 }, { status: 429 });
+    }
+  }
+  globalRuns.push(now);
+  runs.push(now);
+
+  const id = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+  const kit: Kit = newKit(id, url.toString(), name);
+  const enc = new TextEncoder();
+
+  const stream = new ReadableStream({
+    async start(controller) {
+      let closed = false;
+      const send = (e: RunEvent) => {
+        if (closed) return;
+        try {
+          controller.enqueue(enc.encode(JSON.stringify(e) + "\n"));
+        } catch {
+          closed = true;
+        }
+      };
+      try {
+        await runAgent(kit, (k) => send({ type: "kit", kit: k }), (k) => saveKit(k));
+      } catch (e) {
+        kit.status = "error";
+        kit.error = (e as Error).message;
+        kit.log.push({ t: Date.now() - now, msg: kit.error, level: "warn" });
+      }
+      try {
+        await saveKit(kit);
+      } catch (e) {
+        kit.warnings.push(`Kit kaydedilemedi: ${(e as Error).message}`);
+      }
+      send({ type: "kit", kit });
+      closed = true;
+      controller.close();
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "application/x-ndjson; charset=utf-8",
+      "Cache-Control": "no-store, no-transform",
+      "X-Accel-Buffering": "no",
+      "Set-Cookie": `hz_runs=${encodeURIComponent(JSON.stringify(runs))}; Path=/; Max-Age=600; SameSite=Lax; HttpOnly`,
+    },
+  });
+}
