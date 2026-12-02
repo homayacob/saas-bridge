@@ -73,6 +73,10 @@ export function KitPdf({ kit, kitUrl }: { kit: Kit; kitUrl: string }) {
   return (
     <Document title={`Satış Kiti — ${p.name}`} author="Hoelia" language="tr">
       <Page size="A4" style={s.page}>
+        <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 6 }}>
+          <Image src={path.join(process.cwd(), "public", "logo.jpg")} style={{ width: 26, height: 26, borderRadius: 5, marginRight: 8 }} />
+          <Text style={{ fontWeight: 700, fontSize: 13 }}>Hoelia</Text>
+        </View>
         <Text style={s.label}>Satış Kiti · {p.site}</Text>
         <Text style={s.h1}>{p.name}</Text>
         <Text style={s.muted}>{[p.brand, p.model].filter(Boolean).join(" · ")} · Bizim fiyat {tl(p.price)} · {date}</Text>
