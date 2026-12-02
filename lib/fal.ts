@@ -82,14 +82,21 @@ export async function submitVideo(
 }
 
 export async function videoStatus(job: VideoJob): Promise<{ status: string; url?: string; error?: string }> {
-  const st = await client().queue.status(job.model, { requestId: job.requestId, logs: false });
+  let st: { status: string };
+  try {
+    st = await client().queue.status(job.model, { requestId: job.requestId, logs: false });
+  } catch {
+    return { status: "IN_PROGRESS" }; // transient (timeout / 5xx): poll again
+  }
   if (st.status === "COMPLETED") {
     try {
       const r = await client().queue.result(job.model, { requestId: job.requestId });
       const data = r.data as { video?: { url: string } };
       return data.video?.url ? { status: "COMPLETED", url: data.video.url } : { status: "FAILED", error: "video yok" };
     } catch (e) {
-      return { status: "FAILED", error: (e as Error).message };
+      const msg = (e as Error).message || "";
+      if (/timeout|gateway|5\d\d|network|fetch failed/i.test(msg)) return { status: "IN_PROGRESS" };
+      return { status: "FAILED", error: msg };
     }
   }
   return { status: st.status };

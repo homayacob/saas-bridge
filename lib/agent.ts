@@ -6,7 +6,7 @@ import { amazonPdp, googleSearch, isProductPage, scrape, type ScrapeResult } fro
 import { wiroJSON } from "./wiro";
 import { editScene, rehost, submitVideo } from "./fal";
 import {
-  akakceResults, asinFrom, decodeEntities, embeddedTexts, harvestImages, htmlToText, metaContent, parseJsonLd, parseNewsRss, reviewCandidates, siteName, stripPII,
+  akakceResults, asinFrom, decodeEntities, embeddedTexts, sanitizeDump, harvestImages, htmlToText, metaContent, parseJsonLd, parseNewsRss, reviewCandidates, siteName, stripPII,
 } from "./extract";
 import { computePricing, DEFAULTS } from "./pricing";
 import { BEATS_SYSTEM, CHOOSE_SYSTEM, COPY_SYSTEM, IDENTIFY_SYSTEM, NEWS_SYSTEM, OFFERS_SYSTEM, STORY_SYSTEM, VOICE_SYSTEM } from "./prompts";
@@ -27,7 +27,7 @@ async function saveSample(name: string, body: string) {
   try {
     const dir = path.join(process.cwd(), "samples");
     await fs.mkdir(dir, { recursive: true });
-    await fs.writeFile(path.join(dir, name), body);
+    await fs.writeFile(path.join(dir, name), sanitizeDump(body));
   } catch {
     /* ignore */
   }
@@ -105,13 +105,37 @@ export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: 
     if (!page.ok) throw new Error(`Ürün sayfasına ulaşılamadı (${page.error ?? "bilinmeyen hata"}). Linki kontrol edip tekrar deneyin ya da ürün adını da yazın.`);
   }
 
-  const html = page.body;
+  let html = page.body;
   const isJson = html.trimStart().startsWith("{");
-  const ld = isJson ? { images: [] as string[], reviews: [] as string[] } as ReturnType<typeof parseJsonLd> : parseJsonLd(html);
-  const pageText = isJson ? html.slice(0, 14000) : htmlToText(html, 12000);
+  let ld = isJson ? ({ images: [] as string[], reviews: [] as string[] } as ReturnType<typeof parseJsonLd>) : parseJsonLd(html);
+  let jsonText = "";
+  if (isJson) {
+    // Amazon plugin JSON: keep product facts, keep review title/body only (author/profile dropped — KVKK).
+    try {
+      const a = JSON.parse(html) as Record<string, unknown> & { reviews?: { title?: string; body?: string; rating?: number }[]; images?: { url?: string }[] };
+      const reviews = (a.reviews ?? []).map((r) => stripPII([r.title, r.body].filter(Boolean).join(". "))).filter((t) => t.length > 8);
+      ld = {
+        ...ld,
+        name: (a.name as string) || undefined,
+        brand: (a.brand as string) || undefined,
+        price: typeof a.price === "number" ? (a.price as number) : undefined,
+        availability: a.in_stock === true ? "in" : a.in_stock === false ? "out" : "unknown",
+        rating: typeof a.rating === "number" ? (a.rating as number) : undefined,
+        reviewCount: typeof a.total_ratings === "number" ? (a.total_ratings as number) : undefined,
+        images: (a.images ?? []).map((i) => i.url).filter(Boolean) as string[],
+        reviews,
+      };
+      const facts = { name: a.name, brand: a.brand, price: a.price, list_price: a.list_price, currency: a.currency, in_stock: a.in_stock, rating: a.rating, total_ratings: a.total_ratings, shipping: a.shipping, about_item: a.about_item, technical_details: a.technical_details, category_path: a.category_path };
+      jsonText = JSON.stringify(facts).slice(0, 12000);
+      html = JSON.stringify({ ...a, reviews: undefined }); // never keep raw reviews with authors
+    } catch {
+      jsonText = stripPII(html.replace(/"author"\s*:\s*"[^"]*"/g, "")).slice(0, 12000);
+    }
+  }
+  const pageText = isJson ? jsonText : htmlToText(html, 12000);
   const ogImage = isJson ? undefined : metaContent(html, "og:image");
   const extraImgs = isJson ? [...new Set(html.match(/https:\/\/m\.media-amazon\.com\/images\/I\/[A-Za-z0-9%._+-]+\.jpg/g) ?? [])] : [];
-  const inputReviews = [...ld.reviews, ...embeddedTexts(html, 40)];
+  const inputReviews = [...ld.reviews, ...(isJson ? [] : embeddedTexts(html, 40))];
 
   // ── 2. Wiro ① identify ────────────────────────────────────────────────────
   const id = await wiro<Identity>(
@@ -194,11 +218,23 @@ export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: 
 
   // ── 4. Source choice (Wiro ②) ────────────────────────────────────────────
   const reviewCands = reviewCandidates(kit.inputUrl);
-  const akSearchUrl = `https://www.akakce.com/arama/?q=${encodeURIComponent(product.searchQuery)}`;
-  const akSrc = addSource(akSearchUrl, "Fiyat karşılaştırma araması");
-  const akSearch = await scrape(akSearchUrl, 30000);
-  finish(akSrc, akSearch);
-  const akList = akSearch.ok ? akakceResults(akSearch.body) : [];
+  // Two parallel Akakçe queries: as written, and without code-like tokens (e.g. "MTJV3TU/A", "10-08266-002").
+  const cleanQ = product.searchQuery
+    .split(/\s+/)
+    .filter((w) => !/[\/]/.test(w) && !/^(?=.*\d)(?=.*[A-Z])[A-Z0-9-]{5,}$/.test(w) && !/^\d[\d-]{5,}$/.test(w))
+    .join(" ")
+    .trim();
+  const queries = [...new Set([product.searchQuery, cleanQ].filter((q) => q && q.length > 2))];
+  const akLists = await Promise.all(
+    queries.map(async (q) => {
+      const u = `https://www.akakce.com/arama/?q=${encodeURIComponent(q)}`;
+      const src = addSource(u, "Fiyat karşılaştırma araması");
+      const r = await scrape(u, 30000);
+      finish(src, r);
+      return r.ok ? akakceResults(r.body) : [];
+    }),
+  );
+  const akList = [...new Map(akLists.flat().map((x) => [x.url, x])).values()].slice(0, 14);
   let google: { title: string; link: string }[] = [];
   const RETAIL = /trendyol|hepsiburada|amazon\.com\.tr|n11\.com|teknosa|mediamarkt|vatanbilgisayar|petlebi|kitapyurdu|dr\.com\.tr|idefix|decathlon|toyzzshop|arzum|boyner|koctas|carrefoursa|migros|gratis|watsons|rossmann|pttavm|ciceksepeti/;
   const googleFallback = async () => {
@@ -288,7 +324,7 @@ export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: 
       const idx = pageText.search(/yorum|değerlendirme|soru/i);
       if (idx >= 0) texts.push({ sid: inputSrc.id, text: pageText.slice(idx, idx + 4000) });
     }
-    if (isJson && inputReviews.length < 5) texts.push({ sid: inputSrc.id, text: html.slice(0, 8000) });
+    if (isJson && inputReviews.length < 3) texts.push({ sid: inputSrc.id, text: pageText.slice(0, 6000) });
     await Promise.all(
       reviewUrls.map(async (u) => {
         const kind = reviewCands.find((c) => c.url === u)?.kind === "qa" ? "Soru-cevap" : "Yorumlar";

@@ -238,3 +238,13 @@ export function parseNewsRss(xml: string, limit = 12): { title: string; url: str
   }
   return out;
 }
+
+/** KVKK: remove reviewer identity fields from raw page/JSON dumps before they are stored anywhere. */
+export function sanitizeDump(body: string): string {
+  return stripPII(
+    body.replace(
+      /"(author|authorName|userFullName|userName|username|nickname|nickName|reviewer|reviewerName|customerName|displayName|fullName|firstName|lastName|profileUrl|profileImage|avatar|userImage|userId)"\s*:\s*("(?:[^"\\]|\\.)*"|\{[^{}]*\}|\d+)/g,
+      '"$1":"[gizlendi]"',
+    ),
+  );
+}
