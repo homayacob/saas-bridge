@@ -42,18 +42,44 @@ export async function rehost(imageUrl: string, referer?: string): Promise<string
 /** Usage scene from the real photo; the product must stay identical. */
 export type Aspect = "1:1" | "9:16" | "16:9" | "4:5";
 
+export const IMAGE_MODEL_FAST = "fal-ai/flux-pro/kontext";
+
+/**
+ * Usage scene from the real photo; the product must stay identical.
+ * Hedged: nano-banana first; if it has not finished in 15 s, Flux Kontext starts too; first image wins (60 s cap).
+ */
 export async function editScene(imageUrl: string, scenePrompt: string, aspect: Aspect = "4:5"): Promise<string> {
   const prompt =
     `${scenePrompt}\n\nKeep the product exactly identical to the reference photo: same shape, proportions, colors, logo, text, buttons and materials. ` +
     `Do not add, remove or change any product feature, accessory or text. Change only the background, surface, lighting and surroundings. ` +
     `Photorealistic, natural light, premium e-commerce lifestyle photo, no text overlays, no watermarks.`;
-  const r = await withTimeout(client().subscribe(IMAGE_MODEL, {
-    input: { prompt, image_urls: [imageUrl], num_images: 1, aspect_ratio: aspect, output_format: "jpeg" },
-  }), 50000, "fal görsel");
-  const data = r.data as { images?: { url: string }[] };
-  const url = data.images?.[0]?.url;
-  if (!url) throw new Error("fal görsel döndürmedi");
-  return url;
+  const pick = (r: { data: unknown }) => {
+    const url = (r.data as { images?: { url: string }[] }).images?.[0]?.url;
+    if (!url) throw new Error("fal görsel döndürmedi");
+    return url;
+  };
+  const nano = client()
+    .subscribe(IMAGE_MODEL, { input: { prompt, image_urls: [imageUrl], num_images: 1, aspect_ratio: aspect, output_format: "jpeg" } })
+    .then(pick);
+  const kontextAspect = aspect === "4:5" ? "3:4" : aspect;
+  const kontext = new Promise<string>((resolve, reject) => {
+    const t = setTimeout(() => {
+      client()
+        .subscribe(IMAGE_MODEL_FAST, { input: { prompt, image_url: imageUrl, aspect_ratio: kontextAspect, output_format: "jpeg", num_images: 1 } as never })
+        .then(pick)
+        .then(resolve, reject);
+    }, 15000);
+    nano.then(() => clearTimeout(t), () => {
+      clearTimeout(t);
+      client()
+        .subscribe(IMAGE_MODEL_FAST, { input: { prompt, image_url: imageUrl, aspect_ratio: kontextAspect, output_format: "jpeg", num_images: 1 } as never })
+        .then(pick)
+        .then(resolve, reject);
+    });
+  });
+  return withTimeout(Promise.any([nano, kontext]), 60000, "fal görsel").catch((e) => {
+    throw e instanceof AggregateError ? new Error("fal görsel üretilemedi") : e;
+  });
 }
 
 export interface VideoJob {
