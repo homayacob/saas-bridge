@@ -343,18 +343,23 @@ export function HomeClient({ samples, children, user }: { samples: Sample[]; chi
                   + Ürün adı ekle (isteğe bağlı)
                 </button>
               )}
-              <motion.button
-                type="submit"
-                whileHover={reduce ? undefined : { y: -1 }}
-                whileTap={reduce ? undefined : { scale: 0.98 }}
-                className="btn-brass mt-3 inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-xl px-6 text-base font-semibold text-white shadow-[0_12px_30px_-12px_rgba(138,110,30,0.8)] sm:w-auto"
-              >
-                Satış Kitini Oluştur <ArrowRight aria-hidden size={18} />
-              </motion.button>
-              <p className="mt-4 flex items-start gap-2 text-sm text-muted">
-                <ShieldCheck aria-hidden size={16} className="mt-0.5 shrink-0 text-teal" />
-                <span>Canlı veri · Her rakam kaynaklı · Kişisel veri yok</span>
-              </p>
+              <div className="mt-6 flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="flex items-start gap-2 text-sm text-muted">
+                  <ShieldCheck aria-hidden size={16} className="mt-0.5 shrink-0 text-teal" />
+                  <span>Canlı veri · Her rakam kaynaklı · Kişisel veri yok</span>
+                </p>
+                <motion.button
+                  type="submit"
+                  whileHover={reduce ? undefined : { y: -1 }}
+                  whileTap={reduce ? undefined : { scale: 0.98 }}
+                  className="group inline-flex h-12 w-full shrink-0 items-center justify-center gap-3 rounded-full bg-navy pl-6 pr-2 text-base font-semibold text-white shadow-[0_10px_24px_-14px_rgba(15,23,42,0.7)] transition hover:bg-navy-2 sm:w-auto"
+                >
+                  Satış Kitini Oluştur
+                  <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full bg-brass-light text-navy transition-transform group-hover:translate-x-0.5">
+                    <ArrowRight size={16} />
+                  </span>
+                </motion.button>
+              </div>
             </motion.form>
             <div className="mx-auto mt-4 max-w-2xl text-left lg:mx-0">
               <p className="text-sm font-semibold text-ink">Örnek ürünle deneyin</p>
