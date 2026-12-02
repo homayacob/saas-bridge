@@ -1,89 +1,89 @@
-# Glass-box pricing engine: formula sheet (v1 for Buildathon, v2 roadmap)
+# Cam kutu fiyat motoru: formül sayfası (Buildathon için v1, v2 yol haritası)
 
-Purpose: turn live competitor data (Scrape.do) into a price decision that a category team can see, tune and approve. Every number shows its formula and its sources. Theory: IO for Financial Markets lectures (Lecture 2 Monopoly, Lecture 3 Static Competition, Lecture 4 Dynamic Competition) and Pindyck and Rubinfeld ch 2 (elasticity). See `economics-sources-index.md`.
+Amaç: Scrape.do ile toplanan canlı rakip verisini, kategori ekibinin görebileceği, ayarlayabileceği ve onaylayabileceği bir fiyat kararına çevirmek. Her sayı formülünü ve kaynağını gösterir. Teori: Finansal Piyasalar için Endüstriyel Organizasyon dersleri (Ders 2 Tekel, Ders 3 Statik Rekabet, Ders 4 Dinamik Rekabet) ve Pindyck & Rubinfeld 2. bölüm (esneklik). Bkz. `economics-sources-index.md`.
 
-Two modes:
-- Team mode: all weights, thresholds and assumptions are visible sliders.
-- Autopilot mode: same formulas with default values, output is one recommended price plus a one-sentence reason.
-- In both modes a human approves. The engine never reprices automatically (see Guardrails).
+İki mod:
+- Ekip modu: tüm ağırlıklar, eşikler ve varsayımlar görünür kaydırıcılardır.
+- Otomatik pilot: aynı formüller varsayılan değerlerle; çıktı tek bir önerilen fiyat ve tek cümlelik gerekçedir.
+- Her iki modda da onayı insan verir. Motor asla otomatik fiyat değiştirmez (bkz. Koruyucu kurallar).
 
-## 0. Inputs per SKU
+## 0. Ürün başına girdiler
 
-| Symbol | Meaning | Source |
+| Sembol | Anlamı | Kaynak |
 |---|---|---|
-| p0 | Our current price (gross, incl. VAT) | Input link (schema.org Product) |
-| p_i, s_i | Competitor i price and in-stock flag (1/0) | Scrape.do, 2+ sources |
-| ship_i | Shipping charged to buyer (0 if free) | Scraped |
-| conf_i | Match confidence (GTIN = 1.0, model code + variant = 0.8, name only = 0.5) | Matching step |
-| c | Unit cost, VAT-exclusive (optional) | Team input |
-| k | Channel commission rate on VAT-exclusive price (0 for own site) | Team input or channel default |
-| v | VAT rate (default 0.20) | Default |
-| m_min | Minimum margin on net revenue (default 0.10) | Team input |
-| eps | Firm-level price elasticity of demand (optional) | Own sales data, or category default |
+| p0 | Mevcut fiyatımız (brüt, KDV dahil) | Girdi linki (schema.org Product) |
+| p_i, s_i | Rakip i'nin fiyatı ve stok durumu (1/0) | Scrape.do, en az 2 kaynak |
+| ship_i | Alıcıdan alınan kargo (ücretsizse 0) | Taranan sayfa |
+| conf_i | Eşleşme güveni (GTIN = 1.0, model kodu + varyant = 0.8, yalnızca isim = 0.5) | Eşleştirme adımı |
+| c | Birim maliyet, KDV hariç (isteğe bağlı) | Ekip girdisi |
+| k | KDV hariç fiyat üzerinden kanal komisyonu (kendi sitesi için 0) | Ekip girdisi veya kanal varsayılanı |
+| v | KDV oranı (varsayılan 0.20) | Varsayılan |
+| m_min | Net gelir üzerinden asgari marj (varsayılan 0.10) | Ekip girdisi |
+| eps | Firma düzeyinde talebin fiyat esnekliği (isteğe bağlı) | Kendi satış verisi veya kategori varsayılanı |
 
-Effective competitor price: e_i = p_i + ship_i. Use only competitors with conf_i >= 0.8 in the decision; show the rest greyed out.
+Etkin rakip fiyatı: e_i = p_i + ship_i. Kararda yalnızca conf_i >= 0.8 olan rakipler kullanılır; diğerleri soluk gösterilir.
 
-## 1. Market position (descriptive)
-- In-stock set S = { e_i : s_i = 1, conf_i >= 0.8 }.
-- Report min, P25, median (P50), P75, max of S.
-- Position index: PI = (p0 - P50) / P50. Shown as "x% above/below the in-stock median".
-- Gap to cheapest in-stock: g = (p0 - min(S)) / min(S).
+## 1. Piyasadaki konum (betimleyici)
+- Stoktaki küme S = { e_i : s_i = 1, conf_i >= 0.8 }.
+- S'nin min, P25, medyan (P50), P75 ve max değerleri raporlanır.
+- Konum endeksi: PI = (p0 - P50) / P50. "Stoktaki medyanın %x üstünde/altında" olarak gösterilir.
+- En ucuz stoktaki rakibe fark: g = (p0 - min(S)) / min(S).
 
-## 2. Bertrand check (identical SKU)
-With homogeneous products and price competition, buyers go to the lowest price and undercutting drives price toward marginal cost (Bertrand paradox). Same GTIN on different sites is close to homogeneous.
-- Flag "price pressure" when g > 3% and we have no differentiation advantage (section 4).
+## 2. Bertrand kontrolü (aynı ürün)
+Homojen ürünlerde ve fiyat rekabetinde alıcılar en düşük fiyata gider; fiyat kırma fiyatı marjinal maliyete doğru iter (Bertrand paradoksu). Farklı sitelerde aynı GTIN neredeyse homojendir.
+- g > %3 ve farklılaşma avantajımız yoksa (bölüm 4) "fiyat baskısı" işareti konur.
 
-## 3. Edgeworth check (stock-outs as capacity constraints)
-Capacity constraints break the Bertrand result; a rival that cannot supply cannot steal demand.
-- Out-of-stock competitors are excluded from S.
-- Opportunity flag: "n of the cheaper competitors are out of stock". The reference price becomes the cheapest in-stock price, not the cheapest listed price.
+## 3. Edgeworth kontrolü (kapasite kısıtı olarak stoksuzluk)
+Kapasite kısıtları Bertrand sonucunu bozar; tedarik edemeyen rakip talebi çalamaz.
+- Stokta olmayan rakipler S'den çıkarılır.
+- Fırsat işareti: "Daha ucuz rakiplerden n tanesi stokta yok". Referans fiyat, listelenen en ucuz değil, stoktaki en ucuz fiyattır.
 
-## 4. Differentiation premium
-Product differentiation (vertical: quality and reputation; horizontal: features and convenience; spatial: delivery speed) lets a seller hold p > MC.
-- delta = sum_j ( w_j * a_j ), a_j in {0,1} for advantages: free shipping, faster delivery, longer warranty, higher seller rating, installments.
-- Default weights 0.5% to 1% each, cap delta at 5%. Weights are a heuristic and labelled as such in the UI; the team tunes them.
+## 4. Farklılaşma primi
+Ürün farklılaşması (dikey: kalite ve itibar; yatay: özellik ve kolaylık; mekânsal: teslimat hızı) satıcının p > MC tutmasını sağlar.
+- delta = toplam_j ( w_j * a_j ), a_j ∈ {0,1}: ücretsiz kargo, daha hızlı teslimat, daha uzun garanti, daha yüksek satıcı puanı, taksit.
+- Varsayılan ağırlıklar her biri %0,5–%1; delta en fazla %5. Ağırlıklar bir sezgiseldir ve arayüzde böyle etiketlenir; ekip ayarlar.
 
-## 5. Cost floor (only when c is given)
-Net revenue per unit: net = p / (1 + v) * (1 - k). Profit = net - c - ship_own. Margin on net = profit / net.
+## 5. Maliyet tabanı (yalnızca c verildiğinde)
+Birim net gelir: net = p / (1 + v) * (1 - k). Kâr = net - c - ship_own. Net üzerinden marj = kâr / net.
 
   p_floor = (1 + v) * (c + ship_own) / ( (1 - k) * (1 - m_min) )
 
-Simplification: Turkish marketplaces also charge VAT on the commission itself; v1 ignores this and says so in the UI.
+Basitleştirme: Türk pazaryerleri komisyonun kendisine de KDV uygular; v1 bunu yok sayar ve arayüzde belirtir.
 
-## 6. Lerner markup (only when eps is known) — v2
-MR = P (1 + 1/eps). MR = MC gives (P - MC) / P = -1 / eps, so P* = MC * eps / (1 + eps), valid for eps < -1.
-- v1 without sales data: eps is an optional slider with a category default, clearly marked "assumption".
-- Implementation note: with commission k > 0, the gross Lerner price consistent with §5 is (1 + v) * P* / (1 - k).
+## 6. Lerner marjı (yalnızca eps biliniyorsa) — v2
+MR = P (1 + 1/eps). MR = MC ise (P - MC) / P = -1 / eps, dolayısıyla P* = MC * eps / (1 + eps), eps < -1 için geçerlidir.
+- Satış verisi olmadan v1: eps, kategori varsayılanı olan isteğe bağlı bir kaydırıcıdır ve açıkça "varsayım" olarak işaretlenir.
+- Uygulama notu: komisyon k > 0 iken §5 ile tutarlı brüt Lerner fiyatı (1 + v) * P* / (1 - k) olur.
 
-## 7. Recommendation (autopilot)
+## 7. Öneri (otomatik pilot)
 
-  ref       = min(S)                              (cheapest in-stock, high-confidence match)
+  ref       = min(S)                              (stoktaki en ucuz, yüksek güvenli eşleşme)
   candidate = ref * (1 + delta)
-  if eps known: candidate = min(candidate, P*_gross)  where P*_gross = (1 + v) * P*
+  eps biliniyorsa: candidate = min(candidate, P*_gross), P*_gross = (1 + v) * P*
   final     = max( p_floor, min( candidate, P75(S) ) )
 
-- If p_floor > P75(S): flag "not competitive at current cost" instead of a price.
-- Sentence: "Recommended {final} TL ({change} vs now). Cheapest in-stock rival is {ref} TL at {site}; {n} cheaper rivals are out of stock; your floor at {m_min} margin is {p_floor} TL." Every number links to its source page and scrape timestamp.
+- p_floor > P75(S) ise fiyat yerine "mevcut maliyetle rekabetçi değil" işareti verilir.
+- Cümle: "Önerilen fiyat {final} TL (şu ana göre {fark}). Stoktaki en ucuz rakip {ref} TL ({site}); {n} daha ucuz rakip stokta yok; %{m_min} marjdaki tabanınız {p_floor} TL." Her sayı kaynak sayfasına ve tarama zamanına bağlanır.
 
-## 8. Guardrails (Lecture 4 and Turkish competition law)
-- Repeated price matching between sellers can sustain tacit collusion.
-- The Turkish Competition Authority closed its Trendyol investigation with commitments that automatic pricing stays optional for sellers and that pricing rules cannot target specific sellers (rekabet.gov.tr, 28 Nov 2024).
-- Therefore: recommendations only, human approval, no rule of the form "always undercut seller X", floor anchored on our own cost, every decision logged with its rationale.
+## 8. Koruyucu kurallar (Ders 4 ve Türk rekabet hukuku)
+- Satıcılar arasında tekrarlanan fiyat eşleştirme örtülü anlaşmayı (tacit collusion) sürdürebilir.
+- Rekabet Kurumu Trendyol soruşturmasını, otomatik fiyatlamanın satıcılar için isteğe bağlı kalması ve fiyat kurallarının belirli satıcıları hedefleyememesi taahhütleriyle kapattı (rekabet.gov.tr, 28 Kasım 2024).
+- Bu nedenle: yalnızca öneri, insan onayı, "X satıcısının her zaman altına in" türünde kural yok, taban kendi maliyetimize dayalı, her karar gerekçesiyle kaydedilir.
 
-## 9. Worked example (illustrative numbers, not real prices) — unit test
-JBL Flip 6, own site (k = 0), v = 0.20, c = 3,300 TL, ship_own = 0, m_min = 0.10, p0 = 4,499 TL.
-Competitors: A 4,299 in stock; B 4,199 out of stock; C 4,399 in stock; D 4,599 in stock. All GTIN matches, free shipping.
-1. S = {4,299; 4,399; 4,599}. Median 4,399. PI = +2.3%. g = +4.7%. P75 = 4,499 (linear interpolation).
-2. Bertrand flag: g > 3%, price pressure.
-3. Edgeworth: B (4,199) is out of stock, so ref = 4,299.
-4. delta: 2-year warranty, delta = 2%. candidate = 4,385.
-5. p_floor = 1.2 * 3,300 / (1 * 0.9) = 4,400.
-6. If eps = -12: P*_gross = 4,320 (v2 only).
-7. final = 4,400. Check: net = 3,666.67; profit = 366.67; margin = 10.0%.
+## 9. Çözümlü örnek (gösterim amaçlı rakamlar, gerçek fiyat değildir) — birim testi
+JBL Flip 6, kendi site (k = 0), v = 0.20, c = 3.300 TL, ship_own = 0, m_min = 0.10, p0 = 4.499 TL.
+Rakipler: A 4.299 stokta; B 4.199 stokta yok; C 4.399 stokta; D 4.599 stokta. Hepsi GTIN eşleşmesi, ücretsiz kargo.
+1. S = {4.299; 4.399; 4.599}. Medyan 4.399. PI = +%2,3. g = +%4,7. P75 = 4.499 (doğrusal enterpolasyon).
+2. Bertrand işareti: g > %3, fiyat baskısı.
+3. Edgeworth: B (4.199) stokta yok, bu yüzden ref = 4.299.
+4. delta: 2 yıl garanti, delta = %2. candidate = 4.385.
+5. p_floor = 1,2 * 3.300 / (1 * 0,9) = 4.400.
+6. eps = -12 ise: P*_gross = 4.320 (yalnızca v2).
+7. final = 4.400. Kontrol: net = 3.666,67; kâr = 366,67; marj = %10,0.
 
-## 10. Our own SaaS pricing
-Versioning menu (second-degree price discrimination): tiers by number of tracked SKUs and refresh frequency, API access in the top tier. Prices are hypotheses until validated.
+## 10. Kendi SaaS fiyatlandırmamız
+Sürümleme menüsü (ikinci derece fiyat ayrımcılığı): takip edilen SKU sayısı ve yenileme sıklığına göre katmanlar, en üst katmanda API erişimi. Fiyatlar müşterilerle doğrulanana kadar hipotezdir.
 
-## Build scope
-- v1 (today): sections 1 to 5 and 7, eps slider optional, guardrail text in UI.
-- v2: section 6 with real elasticity; learning from outcomes of approved price changes only once real feedback data exists.
+## Kapsam
+- v1 (bugün): bölüm 1–5 ve 7, isteğe bağlı eps kaydırıcısı, arayüzde koruyucu kural metni.
+- v2: gerçek esneklikle bölüm 6; onaylanan fiyat değişikliklerinin sonuçlarından öğrenme, yalnızca gerçek geri bildirim verisi oluştuğunda.
