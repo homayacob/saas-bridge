@@ -77,7 +77,33 @@ export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: 
   let page = asin ? await amazonPdp(asin) : await scrape(kit.inputUrl, 55000, isProductPage);
   if (asin && !page.ok) page = await scrape(kit.inputUrl, 45000, isProductPage);
   finish(inputSrc, page);
-  if (!page.ok) throw new Error(`Ürün sayfasına ulaşılamadı (${page.error ?? "bilinmeyen hata"}). Linki kontrol edip tekrar deneyin.`);
+  let substitute = false;
+  if (!page.ok) {
+    const slugName =
+      kit.nameQuery ||
+      decodeURIComponent(new URL(kit.inputUrl).pathname.split("/").filter(Boolean).pop() ?? "")
+        .replace(/\.html?$/, "")
+        .replace(/-(p|pm|hbc)[-_][a-z0-9]+$/i, "")
+        .replace(/[-_]+/g, " ")
+        .trim();
+    log(`Ürün sayfası okunamadı; “${slugName}” adıyla karşılaştırma kaynaklarından devam ediliyor`, "warn");
+    const fbUrl = `https://www.akakce.com/arama/?q=${encodeURIComponent(slugName.split(" ").slice(0, 6).join(" "))}`;
+    const fbSrc = addSource(fbUrl, "Ürün araması (yedek)");
+    const fb = await scrape(fbUrl, 25000);
+    finish(fbSrc, fb);
+    const first = fb.ok ? akakceResults(fb.body)[0] : undefined;
+    if (first) {
+      const s2 = addSource(first.url, "Ürün bilgisi (yedek kaynak)");
+      const p2 = await scrape(first.url, 30000);
+      finish(s2, p2);
+      if (p2.ok) {
+        page = p2;
+        substitute = true;
+        kit.warnings.push("Ürün sayfası okunamadı; ürün bilgisi karşılaştırma kaynağından alındı, mağazanızın güncel fiyatı bilinmiyor.");
+      }
+    }
+    if (!page.ok) throw new Error(`Ürün sayfasına ulaşılamadı (${page.error ?? "bilinmeyen hata"}). Linki kontrol edip tekrar deneyin ya da ürün adını da yazın.`);
+  }
 
   const html = page.body;
   const isJson = html.trimStart().startsWith("{");
@@ -85,7 +111,7 @@ export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: 
   const pageText = isJson ? html.slice(0, 14000) : htmlToText(html, 12000);
   const ogImage = isJson ? undefined : metaContent(html, "og:image");
   const extraImgs = isJson ? [...new Set(html.match(/https:\/\/m\.media-amazon\.com\/images\/I\/[A-Za-z0-9%._+-]+\.jpg/g) ?? [])] : [];
-  const inputReviews = [...ld.reviews, ...(isJson ? [] : embeddedTexts(html, 40))];
+  const inputReviews = [...ld.reviews, ...embeddedTexts(html, 40)];
 
   // ── 2. Wiro ① identify ────────────────────────────────────────────────────
   const id = await wiro<Identity>(
@@ -109,7 +135,7 @@ export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: 
     category: id.category ?? undefined,
     site: siteName(kit.inputUrl),
     url: kit.inputUrl,
-    price: ld.price ?? id.price ?? null,
+    price: substitute ? null : ld.price ?? id.price ?? null,
     inStock: ld.availability === "in" ? true : ld.availability === "out" ? false : id.inStock,
     images,
     rating: ld.rating,
@@ -174,10 +200,16 @@ export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: 
   finish(akSrc, akSearch);
   const akList = akSearch.ok ? akakceResults(akSearch.body) : [];
   let google: { title: string; link: string }[] = [];
+  const RETAIL = /trendyol|hepsiburada|amazon\.com\.tr|n11\.com|teknosa|mediamarkt|vatanbilgisayar|petlebi|kitapyurdu|dr\.com\.tr|idefix|decathlon|toyzzshop|arzum|boyner|koctas|carrefoursa|migros|gratis|watsons|rossmann|pttavm|ciceksepeti/;
+  const googleFallback = async () => {
+    const inputHost = new URL(kit.inputUrl).hostname;
+    return (await googleSearch(`${product.searchQuery} fiyat`)).filter((g) => g.link && RETAIL.test(g.link) && !g.link.includes(inputHost));
+  };
   if (akList.length === 0) {
     log("Akakçe sonuç vermedi; Google araması (Scrape.do) deneniyor", "warn");
     const inputHost = new URL(kit.inputUrl).hostname;
-    google = (await googleSearch(`${product.searchQuery} fiyat`)).filter((g) => g.link && !g.link.includes(inputHost) && !/akakce|cimri|epey|youtube|wikipedia/.test(g.link));
+    void inputHost;
+    google = await googleFallback();
   }
   kit.phase = "analyse";
   const choice = await wiro<{ akakceIndex: number | null; akakceMatch: MatchLevel | "none"; reviewUrls: string[]; googleUrls: string[]; reason: string }>(
@@ -194,7 +226,21 @@ export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: 
   // ── 5. Fetch chosen sources in parallel ──────────────────────────────────
   const akPick = choice.akakceIndex != null && choice.akakceMatch !== "none" ? akList[choice.akakceIndex] : undefined;
   const reviewUrls = (choice.reviewUrls ?? []).filter((u) => reviewCands.some((c) => c.url === u)).slice(0, 2);
-  const googleUrls = (choice.googleUrls ?? []).filter((u) => google.some((g) => g.link === u)).slice(0, 3);
+  let googleUrls = (choice.googleUrls ?? []).filter((u) => google.some((g) => g.link === u)).slice(0, 3);
+  if (!akPick && googleUrls.length === 0) {
+    log("Akakçe’de aynı ürün yok; Google (Scrape.do) ile mağaza sayfaları aranıyor", "warn");
+    if (!google.length) google = await googleFallback();
+    const seenHosts = new Set<string>();
+    googleUrls = google
+      .map((g) => g.link)
+      .filter((u) => {
+        const h = new URL(u).hostname;
+        if (seenHosts.has(h)) return false;
+        seenHosts.add(h);
+        return true;
+      })
+      .slice(0, 3);
+  }
 
   const offersTask = (async () => {
     const pages: { src: Source; r: ScrapeResult; match: MatchLevel }[] = [];
@@ -205,7 +251,7 @@ export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: 
     }
     for (const u of googleUrls) {
       const s = addSource(u, "Rakip mağaza ürün sayfası");
-      jobs.push(scrape(u, 40000).then((r) => { finish(s, r); if (r.ok) pages.push({ src: s, r, match: "name" }); }));
+      jobs.push(scrape(u, 40000).then((r) => { finish(s, r); if (r.ok) pages.push({ src: s, r, match: "model" }); }));
     }
     await Promise.all(jobs);
     if (!pages.length) {
@@ -242,7 +288,7 @@ export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: 
       const idx = pageText.search(/yorum|değerlendirme|soru/i);
       if (idx >= 0) texts.push({ sid: inputSrc.id, text: pageText.slice(idx, idx + 4000) });
     }
-    if (isJson) texts.push({ sid: inputSrc.id, text: html.slice(0, 8000) });
+    if (isJson && inputReviews.length < 5) texts.push({ sid: inputSrc.id, text: html.slice(0, 8000) });
     await Promise.all(
       reviewUrls.map(async (u) => {
         const kind = reviewCands.find((c) => c.url === u)?.kind === "qa" ? "Soru-cevap" : "Yorumlar";

@@ -31,6 +31,7 @@ const BLOCK_MARKERS = [
 
 function looksBlocked(body: string) {
   if (body.length < 3000) return true;
+  if (body.length > 60000) return false; // real pages often mention "captcha" in scripts
   const head = body.slice(0, 20000);
   return BLOCK_MARKERS.some((m) => head.includes(m));
 }

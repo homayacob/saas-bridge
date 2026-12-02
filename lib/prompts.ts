@@ -13,7 +13,7 @@ JSON şeması:
  "shippingFree": boolean|null, "fasterDelivery": boolean|null (aynı gün/ertesi gün teslimat vurgusu),
  "warranty": string|null, "warrantyMonths": number|null, "installments": boolean|null, "sellerRating": number|null,
  "keyFeatures": string[] (sayfada açıkça yazan en fazla 6 gerçek özellik, kısa),
- "searchQuery": string (fiyat karşılaştırma sitesinde aranacak en iyi sorgu: marka + model + kritik varyant, kısa)}
+ "searchQuery": string (fiyat karşılaştırma sitesinde aranacak KISA sorgu: marka + model adı + kritik varyant (ör. boyut/kapasite), en fazla 5 kelime; uzun açıklama ve stok/ürün kodu YAZMA. Örn: "AirPods Pro 2 USB-C", "Royal Canin Sterilised 37 2 kg")}
 schema.org değerleri varsa onları önceliklendir.`;
 
 export const STORY_SYSTEM = `Sen bir ürün içerik yönetmenisin. Gerçek ürün fotoğrafından üretilecek kısa bir satış videosunun hikâye tahtasını yazarsın.
@@ -30,7 +30,8 @@ JSON şeması:
 export const CHOOSE_SYSTEM = `Sen bir fiyat istihbaratı ajanısın. Ürün için hangi kaynakların taranacağına sen karar verirsin.
 ${RULES}
 Görev: Akakçe arama sonuçlarından ürünle AYNI ürünü (aynı model ve varyant) seç; eşleşme seviyesini belirle; yorum/soru-cevap için taranacak sayfaları seç.
-Eşleşme seviyesi: "gtin" (barkod/ISBN aynı), "model" (model kodu ve varyant aynı), "name" (sadece isim benziyor), "none" (uygun sonuç yok).
+Eşleşme seviyesi: "gtin" (barkod/ISBN aynı), "model" (aynı ürün adı/modeli ve aynı varyant: boyut, kapasite, renk ailesi), "name" (aynı ürün ama varyant belirsiz), "none" (yalnızca sonuçlar açıkça FARKLI ürünse).
+Akakçe sonuçlarında barkod görünmez; ürün adı, model ve varyant aynıysa "model" seç. Aynı ürünün en yakın sonucunu seçmekten çekinme.
 JSON şeması:
 {"akakceIndex": number|null, "akakceMatch": "gtin"|"model"|"name"|"none",
  "reviewUrls": string[] (aday listesinden seç, en fazla 2), "googleUrls": string[] (sadece Google sonuçları verildiyse: aynı ürünün satıldığı en fazla 3 mağaza ürün sayfası),
