@@ -140,7 +140,7 @@ function TrustStrip() {
   );
 }
 
-export function HomeClient({ samples, children }: { samples: Sample[]; children: ReactNode }) {
+export function HomeClient({ samples, children, user }: { samples: Sample[]; children: ReactNode; user?: { username: string } | null }) {
   const [url, setUrl] = useState("");
   const [name, setName] = useState("");
   const [showName, setShowName] = useState(false);
@@ -252,6 +252,12 @@ export function HomeClient({ samples, children }: { samples: Sample[]; children:
             <a href="#nasil" className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-navy-2 hover:underline">
               Nasıl çalışır
             </a>
+            <Link
+              href={user ? "/panel" : "/giris"}
+              className="inline-flex min-h-11 items-center rounded-lg border border-navy-2/20 px-3 text-sm font-semibold text-navy-2 hover:bg-mist"
+            >
+              {user ? "Panelim" : "Giriş"}
+            </Link>
           </nav>
         </div>
       </header>

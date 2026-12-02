@@ -76,6 +76,9 @@ export function KitHeader({ kit }: { kit: Kit }) {
             <a href="/" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-navy-2 hover:bg-mist">
               <Plus aria-hidden size={16} /> Yeni kit
             </a>
+            <a href="/panel" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-navy-2 hover:bg-mist">
+              Panelim
+            </a>
             <button
               type="button"
               onClick={share}

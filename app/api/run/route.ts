@@ -1,5 +1,6 @@
 import { newKit, runAgent } from "@/lib/agent";
 import { saveKit } from "@/lib/store";
+import { userFromRequest } from "@/lib/auth";
 import type { Kit, RunEvent } from "@/lib/types";
 
 export const maxDuration = 300;
@@ -40,11 +41,13 @@ export async function POST(req: Request) {
   const now = Date.now();
   const team = req.headers.get("x-team-token");
   const bypass = !!team && !!process.env.TEAM_BYPASS_TOKEN && team === process.env.TEAM_BYPASS_TOKEN;
+  const user = await userFromRequest(req);
+  const limit = user ? 10 : PER_BROWSER;
   const runs = readRuns(req).filter((t) => now - t < WINDOW_MS);
   if (!bypass) {
-    if (runs.length >= PER_BROWSER) {
+    if (runs.length >= limit) {
       const retryAfterSec = Math.ceil((WINDOW_MS - (now - Math.min(...runs))) / 1000);
-      return Response.json({ error: "Bu tarayıcıdan 10 dakikada 3 kit sınırına ulaştınız.", retryAfterSec }, { status: 429, headers: { "Retry-After": String(retryAfterSec) } });
+      return Response.json({ error: user ? "Hesabınızla 10 dakikada 10 kit sınırına ulaştınız." : "Bu tarayıcıdan 10 dakikada 3 kit sınırına ulaştınız. Ücretsiz hesapla 10 kite çıkar.", retryAfterSec }, { status: 429, headers: { "Retry-After": String(retryAfterSec) } });
     }
     while (globalRuns.length && now - globalRuns[0] > 3600_000) globalRuns.shift();
     const cap = Number(process.env.GLOBAL_HOURLY_CAP || 60);
@@ -57,6 +60,7 @@ export async function POST(req: Request) {
 
   const id = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
   const kit: Kit = newKit(id, url.toString(), name);
+  if (user) kit.ownerId = user.id;
   const enc = new TextEncoder();
 
   const stream = new ReadableStream({

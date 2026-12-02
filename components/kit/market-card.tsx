@@ -2,7 +2,8 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { BadgeCheck, Info, Scale, SlidersHorizontal, TriangleExclamationPoint } from "lucide-react";
-import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import {
   ADVANTAGE_KEYS,
   ADVANTAGE_LABELS,
@@ -14,6 +15,7 @@ import {
   type Advantages,
   type AdvantageKey,
 } from "@/lib/pricing";
+import { loadPanel, type PanelSettings } from "@/lib/panel-settings";
 import type { Kit, KitOffer } from "@/lib/types";
 import { cn, formatPct, formatTL } from "../format";
 import { NumberTicker } from "../number-ticker";
@@ -239,6 +241,19 @@ export function MarketCard({ kit }: { kit: Kit }) {
   const [weights, setWeights] = useState<Record<AdvantageKey, number>>(DEFAULT_WEIGHTS);
   const [useEps, setUseEps] = useState(false);
   const [eps, setEps] = useState(-8);
+  const [panel, setPanel] = useState<PanelSettings | null>(null);
+
+  useEffect(() => {
+    const s = loadPanel();
+    if (!s) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPanel(s);
+    setK(s.k);
+    setV(s.v);
+    setMMin(s.mMin);
+    setAdv(s.advantages);
+    setTeam(true);
+  }, []);
 
   const advantages = adv ?? p?.advantages ?? DEFAULTS.advantages;
   const okSources = kit.sources.filter((s) => s.status === "ok").length;
@@ -290,6 +305,13 @@ export function MarketCard({ kit }: { kit: Kit }) {
         <p role="alert" className="mb-4 flex items-start gap-2 rounded-lg border border-brick/60 bg-brick/25 p-3 text-sm text-white">
           <TriangleExclamationPoint aria-hidden size={18} className="mt-0.5 shrink-0" />
           Yalnızca {okSources} kaynaktan veri alındı. Fiyat önerisi düşük güvenlidir.
+        </p>
+      )}
+
+      {panel && (
+        <p className="mb-4 text-sm text-white/70">
+          Panelden: komisyon {formatPct(panel.k)} · marj {formatPct(panel.mMin, 0)} · KDV {formatPct(panel.v, 0)} ·{" "}
+          <Link href="/panel" className="font-semibold text-brass-light underline underline-offset-2">Paneli düzenle</Link>
         </p>
       )}
 

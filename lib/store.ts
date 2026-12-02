@@ -68,3 +68,20 @@ export async function listKits(limit = 6): Promise<KitSummary[]> {
     return [];
   }
 }
+
+/** Kits created by one account (local store). */
+export async function listKitsByOwner(ownerId: string) {
+  const out: { id: string; name: string; image?: string; site: string; createdAt: string; status: string }[] = [];
+  try {
+    const files = await fs.readdir(LOCAL);
+    for (const f of files) {
+      if (!f.endsWith(".json")) continue;
+      try {
+        const k = JSON.parse(await fs.readFile(path.join(LOCAL, f), "utf8")) as Kit;
+        if (k.ownerId !== ownerId) continue;
+        out.push({ id: k.id, name: k.product?.name ?? k.inputUrl, image: k.media.sceneUrl ?? k.product?.images[0], site: k.product?.site ?? "", createdAt: k.createdAt, status: k.status });
+      } catch {}
+    }
+  } catch {}
+  return out.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+}

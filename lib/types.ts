@@ -134,6 +134,7 @@ export interface Kit {
   createdAt: string;
   inputUrl: string;
   nameQuery?: string;
+  ownerId?: string; // account that created the kit (no personal data: username-based accounts)
   status: "running" | "done" | "error";
   phase: Phase;
   product: Product | null;

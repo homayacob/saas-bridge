@@ -5,6 +5,7 @@ import { KitPreview } from "@/components/home/kit-preview";
 import { HomeClient } from "@/components/home-client";
 import { SiteFooter } from "@/components/kit-view";
 import { listKits } from "@/lib/store";
+import { getSessionUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -18,10 +19,10 @@ const OUTPUTS = [
 ];
 
 export default async function Home() {
-  const samples = await listKits(6);
+  const [samples, user] = await Promise.all([listKits(6), getSessionUser()]);
   return (
     <>
-      <HomeClient samples={samples}>
+      <HomeClient samples={samples} user={user ? { username: user.username } : null}>
         <main>
           <WhyUs />
           <section id="icerik" aria-labelledby="icerik-title" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
