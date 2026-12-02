@@ -1,5 +1,6 @@
 "use client";
 
+import { safeUrl } from "@/lib/extract";
 import { Check, Copy } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { cn } from "./format";
@@ -117,7 +118,7 @@ export function SourceChips({ urls, sourceIds }: { urls: string[]; sourceIds?: R
         return (
           <a
             key={u + i}
-            href={u}
+            href={safeUrl(u)}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 rounded-md border border-line bg-mist px-2 py-0.5 text-[11px] font-medium text-navy-2 hover:border-navy-2"

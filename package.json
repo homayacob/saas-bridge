@@ -13,7 +13,6 @@
     "@react-pdf/renderer": "^4.9.2",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
-    "@vercel/blob": "^2.9.0",
     "clsx": "^2.1.1",
     "lucide-react": "^1.86.0",
     "motion": "^14.14.0",

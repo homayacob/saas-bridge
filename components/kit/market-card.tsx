@@ -1,5 +1,6 @@
 "use client";
 
+import { safeUrl } from "@/lib/extract";
 import { motion, useReducedMotion } from "motion/react";
 import { BadgeCheck, Info, Scale, SlidersHorizontal, TriangleExclamationPoint } from "lucide-react";
 import Link from "next/link";
@@ -128,7 +129,7 @@ function OffersList({ offers }: { offers: KitOffer[] }) {
                 <Badge tone="ghost">{MATCH_LABEL[o.match]}</Badge>
                 {low && <Badge tone="ghost">düşük güven · hesaba katılmadı</Badge>}
                 {o.shipping > 0 && <span className="text-white/70">kargo {formatTL(o.shipping)}</span>}
-                <a href={o.sourceUrl} target="_blank" rel="noopener noreferrer" className="ml-auto text-brass-light underline underline-offset-2">
+                <a href={safeUrl(o.sourceUrl)} target="_blank" rel="noopener noreferrer" className="ml-auto text-brass-light underline underline-offset-2">
                   Kaynak
                 </a>
               </div>
@@ -167,7 +168,7 @@ function OffersList({ offers }: { offers: KitOffer[] }) {
                     {low && <span className="block text-white/70">düşük güven · hesaba katılmadı</span>}
                   </td>
                   <td className="px-3 py-2.5">
-                    <a href={o.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-brass-light underline underline-offset-2">
+                    <a href={safeUrl(o.sourceUrl)} target="_blank" rel="noopener noreferrer" className="text-brass-light underline underline-offset-2">
                       Kaynak
                     </a>
                   </td>

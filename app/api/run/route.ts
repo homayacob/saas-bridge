@@ -1,6 +1,7 @@
 import { newKit, runAgent } from "@/lib/agent";
 import { saveKit } from "@/lib/store";
 import { userFromRequest } from "@/lib/auth";
+import { clientIp, limit, tooMany } from "@/lib/ratelimit";
 import type { Kit, RunEvent } from "@/lib/types";
 
 export const maxDuration = 300;
@@ -32,7 +33,10 @@ function readRuns(req: Request): number[] {
 }
 
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => ({}))) as { url?: string; name?: string };
+  const raw = await req.text().catch(() => "");
+  if (raw.length > 10_000) return Response.json({ error: "İstek çok büyük." }, { status: 413 });
+  const body = (() => { try { return JSON.parse(raw) as { url?: string; name?: string }; } catch { return {} as { url?: string; name?: string }; } })();
+  if (typeof body.url === "string" && body.url.length > 2000) return Response.json({ error: "Link çok uzun." }, { status: 400 });
   const url = validUrl(body.url);
   if (!url) return Response.json({ error: "Geçerli bir ürün linki girin (https://…)" }, { status: 400 });
   const name = typeof body.name === "string" ? body.name.trim().slice(0, 120) || undefined : undefined;
@@ -42,10 +46,12 @@ export async function POST(req: Request) {
   const team = req.headers.get("x-team-token");
   const bypass = !!team && !!process.env.TEAM_BYPASS_TOKEN && team === process.env.TEAM_BYPASS_TOKEN;
   const user = await userFromRequest(req);
-  const limit = user ? 10 : PER_BROWSER;
+  const maxRuns = user ? 10 : PER_BROWSER;
   const runs = readRuns(req).filter((t) => now - t < WINDOW_MS);
   if (!bypass) {
-    if (runs.length >= limit) {
+    const ipWait = limit(`run:${clientIp(req)}`, 6, WINDOW_MS);
+    if (ipWait) return tooMany(ipWait, "Bu ağdan 10 dakikada en fazla 6 kit oluşturulabilir.");
+    if (runs.length >= maxRuns) {
       const retryAfterSec = Math.ceil((WINDOW_MS - (now - Math.min(...runs))) / 1000);
       return Response.json({ error: user ? "Hesabınızla 10 dakikada 10 kit sınırına ulaştınız." : "Bu tarayıcıdan 10 dakikada 3 kit sınırına ulaştınız. Ücretsiz hesapla 10 kite çıkar.", retryAfterSec }, { status: 429, headers: { "Retry-After": String(retryAfterSec) } });
     }

@@ -17,7 +17,11 @@ interface StoredUser extends User {
 
 const FILE = path.join(process.cwd(), ".users", "users.json");
 export const SESSION_COOKIE = "hz_session";
-const SECRET = () => process.env.SESSION_SECRET || process.env.TEAM_BYPASS_TOKEN || "hoelia-dev-secret";
+const SECRET = () => {
+  const s = process.env.SESSION_SECRET;
+  if (!s || s.length < 16) throw new Error("SESSION_SECRET ayarlı değil");
+  return s;
+};
 
 async function readAll(): Promise<StoredUser[]> {
   try {
@@ -60,11 +64,13 @@ export async function login(username: string, password: string): Promise<User | 
 
 const sign = (id: string) => createHmac("sha256", SECRET()).update(id).digest("hex").slice(0, 32);
 export const sessionValue = (id: string) => `${id}.${sign(id)}`;
-export const sessionCookie = (id: string) => `${SESSION_COOKIE}=${sessionValue(id)}; Path=/; Max-Age=2592000; SameSite=Lax; HttpOnly`;
+const secureFlag = (req?: Request) => (req?.headers.get("x-forwarded-proto") === "https" ? "; Secure" : "");
+export const sessionCookie = (id: string, req?: Request) => `${SESSION_COOKIE}=${sessionValue(id)}; Path=/; Max-Age=2592000; SameSite=Lax; HttpOnly${secureFlag(req)}`;
 export const clearCookie = () => `${SESSION_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly`;
 
 async function userFromValue(v: string | undefined): Promise<User | null> {
   if (!v) return null;
+  if (!process.env.SESSION_SECRET) return null;
   const [id, sig] = v.split(".");
   if (!id || !sig) return null;
   const good = sign(id);

@@ -1,5 +1,6 @@
 "use client";
 
+import { safeUrl } from "@/lib/extract";
 import { Expand, ExternalLink, Star, X } from "lucide-react";
 import { useRef } from "react";
 import type { Kit } from "@/lib/types";
@@ -70,7 +71,7 @@ export function ProductSummary({ kit }: { kit: Kit }) {
           </div>
           <p className="mt-1.5 text-xs text-muted">
             Bizim fiyatımız ·{" "}
-            <a href={p.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 underline decoration-line underline-offset-2 hover:text-navy-2">
+            <a href={safeUrl(p.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 underline decoration-line underline-offset-2 hover:text-navy-2">
               ürün sayfası <ExternalLink aria-hidden size={11} />
             </a>
             {inputSource?.fetchedAt ? ` · ${timeAgo(inputSource.fetchedAt)} canlı tarandı` : ""}

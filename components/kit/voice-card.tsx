@@ -1,5 +1,6 @@
 "use client";
 
+import { safeUrl } from "@/lib/extract";
 import { CircleQuestionMark, DoorOpen, HandHeart, MessagesSquare, ThumbsDown, ThumbsUp } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Insight, Kit } from "@/lib/types";
@@ -107,7 +108,7 @@ function EmptyVoice({ kit }: { kit: Kit }) {
       <ul className="mt-2 space-y-1 text-sm">
         {kit.sources.map((s) => (
           <li key={s.id}>
-            <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-navy-2 underline underline-offset-2">
+            <a href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer" className="text-navy-2 underline underline-offset-2">
               {s.id} · {s.site} · {s.purpose}
             </a>
           </li>

@@ -1,5 +1,6 @@
 "use client";
 
+import { safeUrl } from "@/lib/extract";
 import { Clapperboard, ExternalLink, Store } from "lucide-react";
 import type { Kit } from "@/lib/types";
 import { Section } from "../ui";
@@ -55,7 +56,7 @@ export function StoreLinksCard({ kit }: { kit: Kit }) {
     <Section id="magazalar" title="Bu ürün hangi mağazalarda?" eyebrow="Doğrudan mağaza bağlantıları" icon={<Store size={22} />}>
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <li>
-          <a href={p.url} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-navy bg-navy px-4 text-sm font-semibold text-white">
+          <a href={safeUrl(p.url)} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-navy bg-navy px-4 text-sm font-semibold text-white">
             {p.site} · bizim sayfa <ExternalLink size={14} aria-hidden />
           </a>
         </li>

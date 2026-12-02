@@ -256,3 +256,25 @@ export function sanitizeDump(body: string): string {
     ),
   );
 }
+
+/** Only http(s) links may reach an href (blocks javascript:, data:, etc.). */
+export function safeUrl(u: unknown): string {
+  if (typeof u !== "string") return "#";
+  try {
+    const x = new URL(u.trim());
+    return x.protocol === "http:" || x.protocol === "https:" ? x.toString() : "#";
+  } catch {
+    return "#";
+  }
+}
+
+/** True for loopback, private, link-local, metadata and unique-local addresses. */
+export function isPrivateAddress(ip: string): boolean {
+  const v4 = ip.replace(/^::ffff:/, "");
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(v4)) {
+    const [a, b] = v4.split(".").map(Number);
+    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+  }
+  const s = ip.toLowerCase();
+  return s === "::1" || s === "::" || s.startsWith("fc") || s.startsWith("fd") || s.startsWith("fe80");
+}

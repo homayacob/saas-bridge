@@ -1,5 +1,6 @@
 "use client";
 
+import { safeUrl } from "@/lib/extract";
 import { ArrowDownRight, ArrowUpRight, ExternalLink, Lightbulb, Minus, Newspaper } from "lucide-react";
 import type { Kit, NewsItem } from "@/lib/types";
 import { cn } from "../format";
@@ -49,7 +50,7 @@ export function NewsCard({ kit }: { kit: Kit }) {
                 <span className="mr-2 rounded-full border border-line bg-white px-2 py-0.5 text-xs font-semibold text-navy-2">{idea.type}</span>
                 <span className="font-semibold">{idea.title}:</span> {idea.action}
                 {idea.newsUrl && (
-                  <a href={idea.newsUrl} target="_blank" rel="noreferrer" className="ml-1 inline-flex items-center gap-1 text-sm text-navy-2 underline-offset-2 hover:underline">
+                  <a href={safeUrl(idea.newsUrl)} target="_blank" rel="noreferrer" className="ml-1 inline-flex items-center gap-1 text-sm text-navy-2 underline-offset-2 hover:underline">
                     kaynak haber <ExternalLink size={12} aria-hidden />
                   </a>
                 )}
@@ -77,7 +78,7 @@ export function NewsCard({ kit }: { kit: Kit }) {
                 <p className="mt-2 text-[15px] font-semibold leading-snug text-ink">{it.summary}</p>
                 <p className="mt-1 text-sm text-muted">{it.why}</p>
                 <a
-                  href={it.url}
+                  href={safeUrl(it.url)}
                   target="_blank"
                   rel="noreferrer"
                   className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm text-navy-2 underline-offset-2 hover:underline"
@@ -99,7 +100,7 @@ export function NewsCard({ kit }: { kit: Kit }) {
             {neutral.map((it, i) => (
               <li key={i} className="rounded-lg border border-line bg-page/60 p-3">
                 <p className="text-ink">{it.summary}</p>
-                <a href={it.url} target="_blank" rel="noreferrer" className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs text-navy-2 underline-offset-2 hover:underline">
+                <a href={safeUrl(it.url)} target="_blank" rel="noreferrer" className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs text-navy-2 underline-offset-2 hover:underline">
                   {it.source}
                   {fmtDate(it.date) ? ` · ${fmtDate(it.date)}` : ""} <ExternalLink size={12} aria-hidden />
                 </a>

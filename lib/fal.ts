@@ -1,6 +1,8 @@
 // fal media generation — image edit from the real product photo, then image-to-video.
 import "server-only";
 import { fal } from "@fal-ai/client";
+import { lookup } from "dns/promises";
+import { isPrivateAddress } from "./extract";
 
 let configured = false;
 
@@ -25,17 +27,25 @@ const UA =
 /** Download a product image server-side and re-host it on fal storage (avoids CDN hotlink blocks). */
 export async function rehost(imageUrl: string, referer?: string): Promise<string> {
   try {
+    const u = new URL(imageUrl);
+    if (u.protocol !== "https:") throw new Error("yalnızca https");
+    const addrs = await lookup(u.hostname, { all: true });
+    if (!addrs.length || addrs.some((a) => isPrivateAddress(a.address))) throw new Error("iç ağ adresi engellendi");
     const res = await fetch(imageUrl, {
+      redirect: "error",
       headers: { "User-Agent": UA, ...(referer ? { Referer: referer } : {}) },
       signal: AbortSignal.timeout(15000),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const type = res.headers.get("content-type") || "image/jpeg";
     if (!type.startsWith("image/")) throw new Error("görsel değil");
-    const blob = new Blob([await res.arrayBuffer()], { type });
+    if (Number(res.headers.get("content-length") || 0) > 10_000_000) throw new Error("görsel çok büyük");
+    const buf = await res.arrayBuffer();
+    if (buf.byteLength > 10_000_000) throw new Error("görsel çok büyük");
+    const blob = new Blob([buf], { type });
     return await client().storage.upload(blob);
   } catch {
-    return imageUrl; // fall back to direct URL
+    return imageUrl.startsWith("https://") ? imageUrl : ""; // fal fetches it itself; never our network
   }
 }
 

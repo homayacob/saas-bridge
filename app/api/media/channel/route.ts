@@ -1,3 +1,4 @@
+import { limit, tooMany } from "@/lib/ratelimit";
 // On-demand video variant per sales channel (partner): new scene in the channel's aspect from the real photo, then a 6 s clip.
 import { editScene, rehost, submitVideo } from "@/lib/fal";
 import { getKit, saveKit } from "@/lib/store";
@@ -15,6 +16,8 @@ const FALLBACK_SCENE = "A calm, premium, natural everyday setting where this pro
 const FALLBACK_MOTION = "Slow cinematic push-in on the product.";
 
 export async function POST(req: Request) {
+  const gWait = limit("channel:global", 10, 3_600_000);
+  if (gWait) return tooMany(gWait, "Saatlik kanal videosu sınırına ulaşıldı.");
   const body = (await req.json().catch(() => ({}))) as { kitId?: string; channel?: string };
   const def = body.channel ? CHANNELS[body.channel] : undefined;
   if (!def || !body.channel) return Response.json({ error: "Bilinmeyen kanal" }, { status: 400 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { safeUrl } from "@/lib/extract";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, LoaderCircle, Star } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -160,7 +161,7 @@ export function ProductHero({ kit }: { kit: Kit }) {
               )}
             </div>
             <p className="mt-2 text-xs text-muted">
-              <a href={p.url} target="_blank" rel="noopener noreferrer" className="underline decoration-line underline-offset-2 hover:text-navy-2">
+              <a href={safeUrl(p.url)} target="_blank" rel="noopener noreferrer" className="underline decoration-line underline-offset-2 hover:text-navy-2">
                 Ürün sayfası
               </a>
               {inputSource?.fetchedAt ? ` · ${timeAgo(inputSource.fetchedAt)} tarandı` : ""}

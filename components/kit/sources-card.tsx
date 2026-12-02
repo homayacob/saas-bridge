@@ -1,5 +1,6 @@
 "use client";
 
+import { safeUrl } from "@/lib/extract";
 import { CircleCheck, Clock, ExternalLink, LoaderCircle, TriangleExclamationPoint } from "lucide-react";
 import { Link as LinkIcon } from "lucide-react";
 import type { Kit } from "@/lib/types";
@@ -27,7 +28,7 @@ export function SourcesCard({ kit }: { kit: Kit }) {
                   {s.site} <span className="font-normal text-muted">· {s.purpose}</span>
                 </p>
                 <a
-                  href={s.url}
+                  href={safeUrl(s.url)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex max-w-full items-center gap-1 break-all text-xs text-navy-2 underline underline-offset-2"
