@@ -1,6 +1,7 @@
 "use client";
 
 import { RecentTracker } from "./favorites";
+import { PromoVideoCard, StoreLinksCard } from "./kit/promo-and-stores";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
@@ -86,12 +87,14 @@ export function KitView({ kit, live = false }: { kit: Kit; live?: boolean }) {
 
         <TabPanel k="pazar" active={tab} lead={lead(marketAnswer(kit), "Rakip fiyat ve stoklar toplanıyor…")}>
           <MarketCard kit={kit} />
+          <StoreLinksCard kit={kit} />
           <NewsCard kit={kit} />
         </TabPanel>
         <TabPanel k="ses" active={tab} lead={lead(voiceAnswer(kit), "Yorumlar ve soru-cevaplar analiz ediliyor…")}>
           <VoiceCard kit={kit} />
         </TabPanel>
         <TabPanel k="icerik" active={tab} lead={lead(contentAnswer(kit), "Metin, görseller ve video hazırlanıyor…")}>
+          <PromoVideoCard kit={kit} />
           <CopyCard kit={kit} />
           <StoryCanvas kit={kit} />
         </TabPanel>
