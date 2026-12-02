@@ -59,10 +59,10 @@ export function parseJsonLd(html: string): LdProduct {
     res.gtin ??= (p.gtin13 || p.gtin || p.gtin14 || p.gtin8 || p.isbn) as string | undefined;
     res.mpn ??= p.mpn as string | undefined;
     res.sku ??= p.sku as string | undefined;
-    const imgs = ([] as unknown[]).concat(p.image ?? []);
+    const imgs = ([] as unknown[]).concat(p.image ?? []).flat(3);
     for (const im of imgs) {
       const u = typeof im === "string" ? im : ((im as Json)?.url as string) || ((im as Json)?.contentUrl as string);
-      if (u && !res.images.includes(u)) res.images.push(u);
+      if (typeof u === "string" && u && !res.images.includes(u)) res.images.push(u);
     }
     const offers = ([] as unknown[]).concat(p.offers ?? []) as Json[];
     for (const of of offers) {

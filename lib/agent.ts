@@ -2,11 +2,11 @@
 import "server-only";
 import { promises as fs } from "fs";
 import path from "path";
-import { amazonPdp, googleSearch, scrape, type ScrapeResult } from "./scrapedo";
+import { amazonPdp, googleSearch, isProductPage, scrape, type ScrapeResult } from "./scrapedo";
 import { wiroJSON } from "./wiro";
 import { editScene, rehost, submitVideo } from "./fal";
 import {
-  akakceResults, asinFrom, embeddedTexts, harvestImages, htmlToText, metaContent, parseJsonLd, parseNewsRss, reviewCandidates, siteName, stripPII,
+  akakceResults, asinFrom, decodeEntities, embeddedTexts, harvestImages, htmlToText, metaContent, parseJsonLd, parseNewsRss, reviewCandidates, siteName, stripPII,
 } from "./extract";
 import { CHOOSE_SYSTEM, COPY_SYSTEM, IDENTIFY_SYSTEM, NEWS_SYSTEM, OFFERS_SYSTEM, STORY_SYSTEM, VOICE_SYSTEM } from "./prompts";
 import type { Insight, Kit, KitOffer, NewsItem, Product, Source } from "./types";
@@ -73,8 +73,8 @@ export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: 
   log("Ajan başladı: ürün sayfası Scrape.do ile canlı taranıyor");
   const inputSrc = addSource(kit.inputUrl, "Ürün sayfası (fiyat, stok, yorum)");
   const asin = asinFrom(kit.inputUrl);
-  let page = asin ? await amazonPdp(asin) : await scrape(kit.inputUrl, 50000);
-  if (asin && !page.ok) page = await scrape(kit.inputUrl, 45000);
+  let page = asin ? await amazonPdp(asin) : await scrape(kit.inputUrl, 55000, isProductPage);
+  if (asin && !page.ok) page = await scrape(kit.inputUrl, 45000, isProductPage);
   finish(inputSrc, page);
   if (!page.ok) throw new Error(`Ürün sayfasına ulaşılamadı (${page.error ?? "bilinmeyen hata"}). Linki kontrol edip tekrar deneyin.`);
 
@@ -95,12 +95,13 @@ export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: 
     2500,
   );
   const seedImgs = [...new Set([...ld.images, ...(ogImage ? [ogImage] : []), ...extraImgs])]
+    .filter((u): u is string => typeof u === "string")
     .map((u) => (u.startsWith("//") ? `https:${u}` : u))
     .filter((u) => /^https?:\/\//.test(u));
   const images = isJson ? seedImgs.slice(0, 8) : harvestImages(html, seedImgs, kit.inputUrl, 8);
   const rating = id.sellerRating ?? 0;
   const product: Product = {
-    name: id.name || ld.name || kit.nameQuery || "Ürün",
+    name: id.name || ld.name || kit.nameQuery || (isJson ? "" : decodeEntities(html.match(/<title>([^<]{3,160})<\/title>/i)?.[1] ?? "").split("|")[0].trim()) || "Ürün",
     brand: id.brand ?? ld.brand ?? undefined,
     model: id.model ?? ld.mpn ?? undefined,
     gtin: id.gtin ?? ld.gtin ?? undefined,

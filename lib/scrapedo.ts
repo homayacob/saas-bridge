@@ -48,7 +48,7 @@ export function modesFor(url: string): Mode[] {
   return [plain, render, supRender];
 }
 
-async function once(url: string, mode: Mode, timeoutMs: number, outer?: AbortSignal): Promise<ScrapeResult> {
+async function once(url: string, mode: Mode, timeoutMs: number, outer?: AbortSignal, accept?: (body: string) => boolean): Promise<ScrapeResult> {
   const token = process.env.SCRAPEDO_TOKEN;
   const started = Date.now();
   const fetchedAt = new Date().toISOString();
@@ -64,7 +64,7 @@ async function once(url: string, mode: Mode, timeoutMs: number, outer?: AbortSig
   try {
     const res = await fetch(`https://api.scrape.do/?${qs}`, { signal: ctrl.signal, cache: "no-store" });
     const body = await res.text();
-    const ok = res.ok && !looksBlocked(body);
+    const ok = res.ok && !looksBlocked(body) && (!accept || accept(body));
     return { url, ok, status: res.status, body, ms: Date.now() - started, fetchedAt, mode: mode.name, error: ok ? undefined : `HTTP ${res.status}${res.ok ? " (engellendi/boş)" : ""}` };
   } catch (e) {
     const aborted = (e as Error).name === "AbortError";
@@ -78,9 +78,9 @@ async function once(url: string, mode: Mode, timeoutMs: number, outer?: AbortSig
  * Hedged fetch: start the cheapest mode at once, start the next (heavier) mode if the first has not
  * succeeded after a short delay or failed; first successful response wins, the others are aborted.
  */
-export async function scrape(url: string, budgetMs = 40000): Promise<ScrapeResult> {
+export async function scrape(url: string, budgetMs = 40000, accept?: (body: string) => boolean): Promise<ScrapeResult> {
   const modes = modesFor(url);
-  const delays = [0, 6000, 14000];
+  const delays = [0, 9000, 18000];
   const started = Date.now();
   const stop = new AbortController();
   return new Promise<ScrapeResult>((resolve) => {
@@ -101,7 +101,7 @@ export async function scrape(url: string, budgetMs = 40000): Promise<ScrapeResul
       launched = i + 1;
       const left = budgetMs - (Date.now() - started);
       if (left < 5000) return;
-      once(url, modes[i], Math.min(left, modes[i].render ? 35000 : 25000), stop.signal).then((r) => {
+      once(url, modes[i], Math.min(left, modes[i].render ? 35000 : 25000), stop.signal, accept).then((r) => {
         finished++;
         if (r.ok) return finish(r);
         last = r;
@@ -148,4 +148,15 @@ export async function googleSearch(q: string): Promise<{ title: string; link: st
   } catch {
     return [];
   }
+}
+
+/** A real product page (not a homepage/redirect shell): schema.org product, og:type product, or JSON from a plugin. */
+export function isProductPage(body: string): boolean {
+  if (body.trimStart().startsWith("{")) return true;
+  return (
+    /"@type"\s*:\s*"(Product|ProductGroup|Book|IndividualProduct)"/.test(body) ||
+    /og:type["'][^>]*content=["']product/i.test(body) ||
+    /itemtype=["']https?:\/\/schema\.org\/Product/i.test(body) ||
+    /"(price|salePrice|sellingPrice|discountedPrice)"\s*:\s*"?\d/.test(body)
+  );
 }

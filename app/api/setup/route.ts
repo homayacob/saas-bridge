@@ -8,7 +8,10 @@ type KeyName = (typeof KEYS)[number];
 
 function localOnly(req: Request) {
   if (process.env.VERCEL || process.env.NODE_ENV === "production") return false;
-  const host = new URL(req.url).hostname;
+  // Anything arriving through a tunnel/proxy (Cloudflare, etc.) is public traffic: refuse.
+  const h = req.headers;
+  if (h.get("cf-ray") || h.get("cf-connecting-ip") || h.get("x-forwarded-for") || h.get("x-forwarded-host") || h.get("cdn-loop")) return false;
+  const host = (h.get("host") ?? "").split(":")[0];
   return host === "localhost" || host === "127.0.0.1";
 }
 
