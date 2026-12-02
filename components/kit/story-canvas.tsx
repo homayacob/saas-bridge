@@ -181,7 +181,7 @@ export function StoryCanvas({ kit }: { kit: Kit }) {
   const body: Record<NodeKey, ReactNode> = {
     product: p?.images?.[0] ? (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={p.images[0]} alt={`${p.name} – gerçek ürün fotoğrafı`} className="aspect-square w-full rounded-lg bg-white object-contain" />
+      <img referrerPolicy="no-referrer" src={p.images[0]} alt={`${p.name} – gerçek ürün fotoğrafı`} className="aspect-square w-full rounded-lg bg-white object-contain" />
     ) : (
       <Skeleton className="aspect-square w-full" />
     ),
@@ -204,7 +204,7 @@ export function StoryCanvas({ kit }: { kit: Kit }) {
     scene: m.sceneUrl ? (
       <figure>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={m.sceneUrl} alt={m.sceneAlt ?? "Ürünün kullanım sahnesi"} className="aspect-[4/5] w-full rounded-lg object-cover" />
+        <img referrerPolicy="no-referrer" src={m.sceneUrl} alt={m.sceneAlt ?? "Ürünün kullanım sahnesi"} className="aspect-[4/5] w-full rounded-lg object-cover" />
         <figcaption className="mt-2 text-xs leading-snug text-muted">
           <span className="font-semibold text-ink">Alt metin: </span>
           {m.sceneAlt ?? "—"}
@@ -219,7 +219,7 @@ export function StoryCanvas({ kit }: { kit: Kit }) {
       <figure>
         <div className="overflow-hidden rounded-lg bg-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <img referrerPolicy="no-referrer"
             src={m.detailUrl}
             alt={m.detailIsReal ? `${p?.name ?? "Ürün"} – ikinci gerçek fotoğraf` : `${p?.name ?? "Ürün"} – gerçek fotoğraftan yakın plan`}
             className={cn("aspect-square w-full object-contain", !m.detailIsReal && "scale-[1.6]")}

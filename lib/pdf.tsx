@@ -16,12 +16,12 @@ export function registerFonts(origin: string) {
 const C = { navy: "#0F172A", navy2: "#1E3A8A", brass: "#8A6E1E", brassLight: "#D4B567", page: "#FAF8F4", muted: "#475569", border: "#E2E8F0", teal: "#0F766E", brick: "#B91C1C" };
 const s = StyleSheet.create({
   page: { fontFamily: "Inter", fontSize: 10, color: C.navy, padding: 36, backgroundColor: "#FFFFFF", lineHeight: 1.45 },
-  h1: { fontFamily: "Playfair", fontWeight: 700, fontSize: 26, marginBottom: 6 },
-  h2: { fontFamily: "Playfair", fontWeight: 700, fontSize: 16, marginTop: 14, marginBottom: 6, color: C.navy },
+  h1: { fontWeight: 700, fontSize: 22, lineHeight: 1.25, marginBottom: 8 },
+  h2: { fontWeight: 700, fontSize: 15, marginTop: 14, marginBottom: 6, color: C.navy },
   label: { fontSize: 8, color: C.muted, textTransform: "uppercase", letterSpacing: 1 },
   muted: { color: C.muted },
   panel: { backgroundColor: C.navy, color: "#FFFFFF", padding: 14, borderRadius: 6, marginBottom: 8 },
-  bigPrice: { fontFamily: "Playfair", fontWeight: 700, fontSize: 28, color: C.brassLight },
+  bigPrice: { fontWeight: 700, fontSize: 26, lineHeight: 1.25, color: C.brassLight, marginVertical: 4 },
   row: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: C.border, paddingVertical: 4 },
   cell: { flex: 1 },
   li: { flexDirection: "row", marginBottom: 3 },

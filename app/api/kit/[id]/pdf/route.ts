@@ -16,7 +16,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   return new Response(new Uint8Array(buf), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="satis-kiti-${encodeURIComponent(safe)}.pdf"`,
+      "Content-Disposition": `${new URL(req.url).searchParams.has("inline") ? "inline" : "attachment"}; filename="satis-kiti-${encodeURIComponent(safe)}.pdf"`,
       "Cache-Control": "no-store",
     },
   });

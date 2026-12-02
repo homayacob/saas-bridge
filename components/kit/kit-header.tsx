@@ -66,7 +66,7 @@ export function KitHeader({ kit }: { kit: Kit }) {
           <span aria-hidden className="h-5 w-px bg-line" />
           {thumb ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={thumb} alt="" className="h-9 w-9 shrink-0 rounded-md border border-line bg-white object-contain" />
+            <img referrerPolicy="no-referrer" src={thumb} alt="" className="h-9 w-9 shrink-0 rounded-md border border-line bg-white object-contain" />
           ) : (
             <span className="h-9 w-9 shrink-0 rounded-md bg-mist" aria-hidden />
           )}

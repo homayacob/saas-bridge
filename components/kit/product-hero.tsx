@@ -106,7 +106,7 @@ export function Gallery({ images, name }: { images: string[]; name: string }) {
         {list.map((src, i) => (
           <div key={src} className="w-full shrink-0 snap-center bg-white p-6 sm:p-10">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <img referrerPolicy="no-referrer"
               src={src}
               alt={i === 0 ? `${name} – gerçek ürün fotoğrafı` : `${name} – fotoğraf ${i + 1}`}
               className="mx-auto aspect-square w-full max-w-[520px] object-contain"
