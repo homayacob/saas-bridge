@@ -111,6 +111,13 @@ export function KitView({ kit, live = false }: { kit: Kit; live?: boolean }) {
 export function SiteFooter() {
   return (
     <footer className="mx-auto mt-12 max-w-6xl border-t border-line px-4 py-8 text-sm text-muted sm:px-6">
+      <div className="mb-6 flex items-center gap-4 rounded-2xl border border-line bg-white p-4">
+        <img src="/qr-hoelia.png" alt="Hoelia canlı sitesinin QR kodu" width={96} height={96} className="h-24 w-24 shrink-0 rounded-lg" />
+        <div>
+          <p className="font-display text-lg text-navy">Telefonla açın</p>
+          <p className="text-sm text-muted">QR kodu okutun; Hoelia’yı kendi telefonunuzda canlı deneyin.</p>
+        </div>
+      </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p>
           <span className="font-display text-base font-semibold text-navy">Hoelia</span> · Kategori ekipleri için Satış Kiti · Takım Hazırız
