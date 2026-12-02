@@ -169,6 +169,25 @@ export function KitPdf({ kit, kitUrl }: { kit: Kit; kitUrl: string }) {
           <Text style={s.muted}>Metin üretilemedi.</Text>
         )}
 
+        {kit.media.beats?.length ? (
+          <View wrap={false}>
+            <Text style={s.h2}>Hikâye: Pathos · Logos · Ethos</Text>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              {kit.media.beats.map((b, i) => (
+                <View key={i} style={{ flex: 1, borderWidth: 1, borderColor: C.border, borderRadius: 6, padding: 6 }}>
+                  {b.imageUrl ? <Image src={b.imageUrl} style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 4, marginBottom: 4 }} /> : null}
+                  <Text style={[s.label, { color: C.brass }]}>{b.appeal === "pathos" ? "Pathos · Duygu" : b.appeal === "logos" ? "Logos · Mantık" : "Ethos · Güven"}</Text>
+                  <Text style={{ fontWeight: 700, fontSize: 9 }}>{b.title}</Text>
+                  <Text style={{ fontSize: 8 }}>{b.text}</Text>
+                  <Text style={{ fontSize: 7, color: C.muted, marginTop: 2 }}>
+                    Dayanak: {b.evidence} {b.sources.map((u) => `[${refs(u)}]`).join(" ")}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
         <Text style={s.h2}>Kaynak izi</Text>
         {allUrls.map((u, i) => {
           const src = kit.sources.find((x) => x.url === u);

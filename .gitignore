@@ -44,3 +44,4 @@ next-env.d.ts
 # local kit storage and scrape samples
 .kits/
 samples/
+deliverables/kits/

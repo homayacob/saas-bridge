@@ -77,8 +77,22 @@ export interface Media {
   video?: { model: string; requestId: string; status: string; url?: string; error?: string };
   nodes: Record<"product" | "story" | "scene" | "detail" | "video" | "captions", NodeState>;
   error?: string;
+  /** Evidence-based 3-beat story (notebook): ethos (trust), pathos (emotion), logos (logic). */
+  beats?: Beat[];
   /** On-demand video variants per sales channel (partner), e.g. "marketplace" 1:1, "reels" 9:16, "web" 16:9. */
   channels?: Record<string, ChannelVideo>;
+}
+
+export type Appeal = "ethos" | "pathos" | "logos";
+export interface Beat {
+  appeal: Appeal;
+  title: string; // short Turkish heading
+  text: string; // 1-2 Turkish sentences for the product page / voice-over
+  evidence: string; // the fact it rests on (rating, review quote theme, price position, spec)
+  sources: string[]; // urls backing the evidence
+  imageUrl?: string; // generated from the real photo
+  alt?: string; // alt text for the image
+  state: NodeState;
 }
 
 export interface ChannelVideo {

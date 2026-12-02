@@ -8,8 +8,9 @@ import { editScene, rehost, submitVideo } from "./fal";
 import {
   akakceResults, asinFrom, decodeEntities, embeddedTexts, harvestImages, htmlToText, metaContent, parseJsonLd, parseNewsRss, reviewCandidates, siteName, stripPII,
 } from "./extract";
-import { CHOOSE_SYSTEM, COPY_SYSTEM, IDENTIFY_SYSTEM, NEWS_SYSTEM, OFFERS_SYSTEM, STORY_SYSTEM, VOICE_SYSTEM } from "./prompts";
-import type { Insight, Kit, KitOffer, NewsItem, Product, Source } from "./types";
+import { computePricing, DEFAULTS } from "./pricing";
+import { BEATS_SYSTEM, CHOOSE_SYSTEM, COPY_SYSTEM, IDENTIFY_SYSTEM, NEWS_SYSTEM, OFFERS_SYSTEM, STORY_SYSTEM, VOICE_SYSTEM } from "./prompts";
+import type { Appeal, Beat, Insight, Kit, KitOffer, NewsItem, Product, Source } from "./types";
 import type { MatchLevel } from "./pricing";
 
 export function newKit(id: string, inputUrl: string, nameQuery?: string): Kit {
@@ -306,8 +307,11 @@ export async function runAgent(kit: Kit, emit: (k: Kit) => void, onCheckpoint?: 
     log(`Metin yazımı: ${(e as Error).message}`, "warn");
   }
 
-  // ── 7. Wait for media submission, wrap up ────────────────────────────────
-  await media;
+  // ── 6b. Notebook: ethos / pathos / logos beats from the evidence (Wiro) + one image per beat (fal) ─
+  await media; // pathos scene + main video first (fast path)
+  await beatsTrack(kit, product, log, wiro).catch((e) => log(`Hikâye defteri: ${(e as Error).message}`, "warn"));
+
+  // ── 7. Wrap up ───────────────────────────────────────────────────────────
   const okCount = kit.sources.filter((s) => s.status === "ok").length;
   if (okCount < 2) kit.warnings.push("Yalnızca 1 kaynaktan veri alındı; fiyat önerisi düşük güvenlidir.");
   kit.status = "done";
@@ -370,4 +374,57 @@ async function mediaTrack(
     kit.media.video = undefined;
     throw new Error(`Video başlatılamadı: ${(e as Error).message}`);
   }
+}
+
+async function beatsTrack(
+  kit: Kit,
+  product: Product,
+  log: (m: string, l?: "info" | "ok" | "warn") => void,
+  wiro: <T>(label: string, system: string, user: string, maxTokens?: number) => Promise<T>,
+) {
+  if (!product.images.length) return;
+  const r = computePricing({ ...DEFAULTS, p0: product.price ?? 0, offers: kit.offers, advantages: product.advantages });
+  const v = kit.voice;
+  const ids = kit.sources.map((s) => `${s.id}=${s.site} ${s.purpose}`).join("; ");
+  const facts = [
+    `Ürün: ${product.name} · Marka: ${product.brand ?? "-"} · Garanti: ${product.warranty ?? "-"}`,
+    `Puan: ${product.rating ?? "-"} · Değerlendirme sayısı: ${product.reviewCount ?? "-"} (S1)`,
+    `Doğrulanmış özellikler (S1): ${product.keyFeatures.join("; ") || "-"}`,
+    r.stats
+      ? `Fiyat konumu: bizim ${product.price} TL; stoktaki rakipler en düşük ${Math.round(r.stats.min)} TL, medyan ${Math.round(r.stats.p50)} TL, en yüksek ${Math.round(r.stats.max)} TL; ${r.cheaperOutOfStock.length} daha ucuz rakip stokta yok (${kit.offers[0]?.sourceUrl ? kit.sources.find((s) => s.url === kit.offers[0].sourceUrl)?.id ?? "" : ""})`
+      : "Fiyat konumu: rakip verisi yok",
+    `Övülenler: ${v?.praise.map((x) => `${x.text} (${x.sources.map((u) => kit.sources.find((s) => s.url === u)?.id).filter(Boolean).join(",")})`).join("; ") || "-"}`,
+    `Sorular: ${v?.questions.map((x) => x.text).join("; ") || "-"}`,
+  ].join("\n");
+  const out = await wiro<{ beats: { appeal: Appeal; title: string; text: string; evidence: string; sources: string[]; imagePrompt: string; alt: string; caption: string }[] }>(
+    "ethos · pathos · logos hikâyesi",
+    BEATS_SYSTEM,
+    `Kaynak kimlikleri: ${ids}\n\n${facts}`,
+    2500,
+  );
+  const order: Appeal[] = ["pathos", "logos", "ethos"];
+  const raw = order.map((a) => (out.beats ?? []).find((b) => b.appeal === a)).filter(Boolean) as typeof out.beats;
+  if (!raw.length) return;
+  const toUrls = (sids: string[]) => [...new Set((sids ?? []).map((x) => kit.sources.find((s) => s.id === x)?.url).filter(Boolean) as string[])];
+  kit.media.beats = raw.map((b): Beat => ({
+    appeal: b.appeal, title: b.title, text: b.text, evidence: b.evidence, sources: toUrls(b.sources), alt: b.alt,
+    state: b.appeal === "pathos" && kit.media.sceneUrl ? "done" : "running",
+    imageUrl: b.appeal === "pathos" ? kit.media.sceneUrl : undefined,
+  }));
+  // captions follow the three beats (2 s each) over the 6 s video
+  kit.media.captions = raw.slice(0, 3).map((b, i) => ({ start: i * 2, end: i * 2 + 2, text: b.caption }));
+  log("Wiro · üç vuruşlu hikâye hazır (ethos · pathos · logos)", "ok");
+  const src = await rehost(product.images[0], product.url);
+  await Promise.all(
+    kit.media.beats.map(async (beat, i) => {
+      if (beat.state === "done") return;
+      try {
+        beat.imageUrl = await editScene(src, raw[i].imagePrompt);
+        beat.state = "done";
+      } catch {
+        beat.state = "failed";
+      }
+    }),
+  );
+  log("fal · hikâye görselleri hazır", "ok");
 }

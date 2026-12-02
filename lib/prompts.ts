@@ -75,3 +75,14 @@ ${RULES}
 JSON şeması:
 {"items": [{"index": number (verilen listedeki numara), "summary": string (tek cümle Türkçe), "impact": "up"|"down"|"neutral", "why": string (kısa gerekçe)}],
  "takeaway": string (haberlerden fiyat kararı için tek cümlelik bağlam; uygun haber yoksa "Fiyatı etkileyecek güncel bir haber bulunamadı.")}`;
+
+export const BEATS_SYSTEM = `Sen bir satış hikâyesi yazarısın. Aristoteles'in üç ikna kanıtıyla, YALNIZCA verilen kanıtlara dayanan kısa bir ürün hikâyesi kurarsın.
+${RULES}
+- ethos (güven): marka, puan, yorum sayısı, garanti, satıcı güveni gibi doğrulanmış kanıtlar.
+- pathos (duygu): müşterilerin övdüğü gerçek kullanım anı; sıcak ama abartısız.
+- logos (mantık): fiyat konumu (rakiplere göre), doğrulanmış teknik özellikler, somut sayılar.
+- Her vuruş için kanıtın dayandığı kaynak kimliklerini ver (ör. "S1"). Kanıt yoksa o vuruşu yine yaz ama "evidence" alanında eksikliği söyle.
+- imagePrompt İNGİLİZCE olsun ve sadece ortamı/ışığı/kompozisyonu tarif etsin (ürünü değil); ethos için güven veren temiz bir vitrin/stüdyo düzeni, pathos için gerçek kullanım anı, logos için ürünün net, detaylı, bilgi veren yakın plan düzeni.
+- caption: video altyazısı, en fazla 42 karakter.
+JSON şeması:
+{"beats": [{"appeal": "ethos"|"pathos"|"logos", "title": string, "text": string, "evidence": string, "sources": string[], "imagePrompt": string, "alt": string, "caption": string}]} (tam 3 vuruş, sırası: pathos, logos, ethos)`;
