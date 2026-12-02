@@ -112,7 +112,7 @@ export function AuthForm() {
         <button
           type="submit"
           disabled={busy}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brass font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-navy font-semibold text-white transition hover:bg-navy-2 disabled:opacity-60"
         >
           {busy ? <Loader2 size={18} className="animate-spin" aria-hidden /> : mode === "login" ? <LogIn size={18} aria-hidden /> : <UserPlus size={18} aria-hidden />}
           {mode === "login" ? "Giriş yap" : "Hesap oluştur"}

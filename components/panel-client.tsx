@@ -67,15 +67,9 @@ export function PanelClient() {
 
   return (
     <>
-      <header className="border-b border-line bg-page">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link href="/" className="font-display text-xl font-semibold text-navy">Hoelia</Link>
-          <Link href="/" className="inline-flex min-h-11 items-center text-sm font-medium text-navy-2 hover:underline">Yeni kit</Link>
-        </div>
-      </header>
-      <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brass">Kişisel yönetim paneli</p>
-        <h1 className="mt-2 font-display text-3xl font-semibold text-navy sm:text-4xl">Panelim</h1>
+      <section className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brass">Mağaza ayarları</p>
+        <h2 className="mt-2 font-display text-3xl font-semibold text-navy">Fiyat motoru ayarlarım</h2>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted">
           Bilgilerinizi bir kez girin; cam kutu fiyat motoru her kitte bu ayarlarla öneri yapar. Ayarlar yalnızca bu tarayıcıda saklanır.
         </p>
@@ -151,7 +145,7 @@ export function PanelClient() {
             </fieldset>
 
             <div className="flex flex-wrap items-center gap-3">
-              <button type="submit" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brass px-5 text-sm font-semibold text-white hover:bg-[#755d18]">
+              <button type="submit" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-navy px-5 text-sm font-semibold text-white hover:bg-[#755d18]">
                 <Save aria-hidden size={16} /> Kaydet
               </button>
               <p role="status" aria-live="polite" className="text-sm font-medium text-teal">{msg}</p>
@@ -187,7 +181,7 @@ export function PanelClient() {
             </div>
           </aside>
         </div>
-      </main>
+      </section>
       <SiteFooter />
     </>
   );

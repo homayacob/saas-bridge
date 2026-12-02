@@ -18,7 +18,7 @@ export default async function GirisPage() {
       <header className="border-b border-line/70">
         <div className="mx-auto flex max-w-6xl items-center px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-center gap-2 font-display text-xl font-semibold text-navy">
-            <span aria-hidden className="block h-6 w-6 rounded-full bg-[radial-gradient(circle_at_35%_30%,#f1dfa8,#c8a24a_45%,#8a6e1e_85%)]" />
+            <img src="/logo.jpg" alt="" width={32} height={32} className="h-8 w-8 rounded-lg" />
             Hoelia
           </Link>
         </div>

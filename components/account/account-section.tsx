@@ -38,7 +38,7 @@ export function AccountSection({ username, kits }: { username: string; kits: Own
         </div>
         <div className="flex flex-wrap gap-2">
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full reload starts a fresh run */}
-          <a href="/" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brass px-4 font-semibold text-white hover:brightness-110">
+          <a href="/" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-navy px-4 font-semibold text-white hover:bg-navy-2">
             <Plus size={18} aria-hidden /> Yeni Satış Kiti
           </a>
           <button
