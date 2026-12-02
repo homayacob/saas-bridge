@@ -139,7 +139,7 @@ export function VoiceAssistant() {
   };
 
   return (
-    <div className="fixed bottom-24 left-4 z-50 sm:bottom-6 sm:left-6">
+    <div className="fixed bottom-24 right-4 z-50 flex flex-col items-end sm:bottom-6 sm:right-6">
       {open && (
         <div
           role="dialog"
