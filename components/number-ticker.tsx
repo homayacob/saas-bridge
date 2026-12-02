@@ -11,7 +11,6 @@ export function NumberTicker({ value, format }: { value: number; format: (n: num
 
   useEffect(() => {
     if (reduce) {
-      setShown(value);
       prev.current = value;
       return;
     }
@@ -26,7 +25,7 @@ export function NumberTicker({ value, format }: { value: number; format: (n: num
 
   return (
     <span className="tnum" aria-label={format(value)}>
-      <span aria-hidden>{format(shown)}</span>
+      <span aria-hidden>{format(reduce ? value : shown)}</span>
     </span>
   );
 }

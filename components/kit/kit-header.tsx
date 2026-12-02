@@ -59,6 +59,7 @@ export function KitHeader({ kit }: { kit: Kit }) {
     <>
       <div className="sticky top-0 z-30 border-b border-line bg-page/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 sm:px-6">
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full reload resets live run state */}
           <a href="/" className="font-display text-lg font-semibold text-navy" aria-label="Hazırız ana sayfa">
             Hazırız
           </a>
@@ -71,6 +72,7 @@ export function KitHeader({ kit }: { kit: Kit }) {
           )}
           <p className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{kit.product?.name ?? "Ürün taranıyor…"}</p>
           <div className="hidden items-center gap-2 sm:flex">
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full reload resets live run state */}
             <a href="/" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-navy-2 hover:bg-mist">
               <Plus aria-hidden size={16} /> Yeni kit
             </a>
