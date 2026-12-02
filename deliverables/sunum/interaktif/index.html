@@ -170,7 +170,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 .src{font-size:11px;color:var(--navy3);text-decoration:underline;margin-left:4px}
 .media2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .media2 figure{position:relative;border-radius:12px;overflow:hidden;background:#000}
-.media2 img,.media2 video{width:100%;display:block;aspect-ratio:1/1;object-fit:cover}
+.media2 img,.media2 video{width:100%;display:block;aspect-ratio:16/10;max-height:34vh;object-fit:cover}
 .media2 figcaption{position:absolute;left:0;right:0;bottom:0;padding:8px 10px;font-size:12px;color:#fff;background:linear-gradient(0deg,rgba(0,0,0,.7),transparent)}
 .cap{position:absolute;left:8%;right:8%;bottom:12%;text-align:center;color:#fff;font-weight:600;font-size:15px;text-shadow:0 1px 4px #000;background:rgba(0,0,0,.45);border-radius:8px;padding:4px 8px}
 .beats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
@@ -266,7 +266,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 <section class="slide" data-sec="15" data-notes="Bu gerçek bir ekran kaydı, hızlandırılmış. Link yapıştırılıyor, ajan canlı tarıyor, kit açılıyor. Şimdi aynısını sizin önünüzde, tıklayarak gösteriyorum.">
   <div class="split">
     <div class="reveal">
-      <div class="appeal"><b></b>Gerçek kayıt · localhost → canlı</div>
+      <div class="appeal"><b></b>Gerçek ekran kaydı</div>
       <h2>Bu bir maket değil.<br><span class="gold">Gerçek çalışma.</span></h2>
       <p class="lead" style="font-size:18px">JBL Flip 6 linki yapıştırıldı. Ajan sahnede canlı taradı, düşündü, üretti. 82 saniyelik gerçek çalışma, burada <span class="gold">×8 hızlı</span>.</p>
     </div>
@@ -483,7 +483,7 @@ function startRun(k){
       const lb=$('#lb'); const d=document.createElement('div'); d.className=l.level==='ok'?'ok':''; d.innerHTML=`<span class="t">${(l.t/1000).toFixed(1).padStart(5,' ')}s</span>${esc(l.msg)}`; lb.appendChild(d); lb.scrollTop=1e6;
     }
     $('#elap').textContent=Math.min(Math.round(virt/1000),Math.round(total/1000)); $('#pb').style.width=Math.min(100,virt/total*100)+'%';
-    if(idx>=L.length){ clearInterval(appState.timer); setTimeout(()=>renderKit(k),700) }
+    if(idx>=L.length){ $$('.node',body).forEach(x=>{x.classList.remove('act');x.classList.add('dn')}); clearInterval(appState.timer); setTimeout(()=>renderKit(k),700) }
   },60);
 }
 
@@ -515,7 +515,7 @@ function renderKit(k){
   body.innerHTML=`<div class="kit">
     <div class="khead"><img src="${esc(p.image)}" alt="${esc(p.name)}"><div><h5>${esc(p.name)}</h5><div class="meta">${esc(p.site)} · ${p0?tl(p0):'—'} · ★ ${p.rating??'—'} (${new Intl.NumberFormat('tr-TR').format(p.reviewCount||0)} yorum) · ${okSrc} canlı kaynak · ${k.wiro.calls} Wiro çağrısı</div></div></div>
     <div class="answers">
-      <div class="ans"><small>1 · Piyasada nerede?</small><b>${esc(pos)} — stokta en ucuz ${base?tl(base.st.min):'—'}</b></div>
+      <div class="ans"><small>1 · Piyasada nerede?</small><b>${base?`${esc(pos)} — stokta en ucuz ${tl(base.st.min)}`:'Aynı ürün güvenle eşleşmedi — tahmin yerine öneri vermiyoruz'}</b></div>
       <div class="ans"><small>2 · Müşteri ne diyor?</small><b>${esc((k.voice.praise[0]||'').split(/[;.]/)[0].slice(0,90))}</b></div>
       <div class="ans"><small>3 · Nasıl daha çok satar?</small><b>${esc(k.media.beats[0]?.title||k.copy.title)}</b></div>
     </div>

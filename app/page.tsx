@@ -1,5 +1,6 @@
 import { Clapperboard, Image as ImageIcon, Link2, MessageSquareQuote, PenLine, Scale } from "lucide-react";
 import { HowItWorks } from "@/components/home/how-it-works";
+import { WhyUs } from "@/components/home/why-us";
 import { KitPreview } from "@/components/home/kit-preview";
 import { HomeClient } from "@/components/home-client";
 import { SiteFooter } from "@/components/kit-view";
@@ -22,6 +23,7 @@ export default async function Home() {
     <>
       <HomeClient samples={samples}>
         <main>
+          <WhyUs />
           <section id="icerik" aria-labelledby="icerik-title" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
             <div className="grid items-center gap-12 lg:grid-cols-2">
               <div>
