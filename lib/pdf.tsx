@@ -65,13 +65,13 @@ export function KitPdf({ kit, kitUrl }: { kit: Kit; kitUrl: string }) {
   const date = new Date(kit.createdAt).toLocaleString("tr-TR", { dateStyle: "medium", timeStyle: "short" });
   const footer = (
     <View style={s.footer} fixed>
-      <Text>Hazırız · Satış Kiti · {date}</Text>
+      <Text>Hoelia · Satış Kiti · {date}</Text>
       <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
     </View>
   );
   const v = kit.voice;
   return (
-    <Document title={`Satış Kiti — ${p.name}`} author="Hazırız" language="tr">
+    <Document title={`Satış Kiti — ${p.name}`} author="Hoelia" language="tr">
       <Page size="A4" style={s.page}>
         <Text style={s.label}>Satış Kiti · {p.site}</Text>
         <Text style={s.h1}>{p.name}</Text>

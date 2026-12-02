@@ -9,7 +9,7 @@ const CARDS = [
   {
     Icon: Accessibility,
     title: "Varsayılan olarak erişilebilir",
-    text: "Her kitte görme engelliler için alt metin, işitme engelliler için ayrı altyazı izi, sade dil açıklaması ve yorumlardan çıkarılan erişilebilirlik sinyalleri (tek elle kullanım, okunaklı ekran…) hazır gelir. Avrupa Erişilebilirlik Yasası’na hazırlık için de yardımcıdır.",
+    text: "Her kitte görme engelliler için alt metin, işitme engelliler için ayrı altyazı izi, sade dil açıklaması ve yorumlardan çıkarılan erişilebilirlik sinyalleri (tek elle kullanım, okunaklı ekran…) hazır gelir. Sitenin kendisi de herkes için: sesli asistan sayfayı okur ve mikrofonla komut alır. Avrupa Erişilebilirlik Yasası’na hazırlık için de yardımcıdır.",
   },
   {
     Icon: Building2,
@@ -24,7 +24,7 @@ export function WhyUs() {
     <section aria-labelledby="neden-title" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brass">Farkımız</p>
       <h2 id="neden-title" className="mt-2 font-display text-3xl text-navy sm:text-4xl">
-        Neden Hazırız?
+        Neden Hoelia?
       </h2>
       <p className="mt-3 max-w-2xl text-muted">Diğer araçlar ya veri gösterir ya içerik üretir. Biz kararı veririz ve arkasındaki formülü, kaynağı ve erişilebilir içeriği birlikte sunarız.</p>
       <ul className="mt-8 grid gap-5 md:grid-cols-3">

@@ -60,8 +60,8 @@ export function KitHeader({ kit }: { kit: Kit }) {
       <div className="sticky top-0 z-30 border-b border-line bg-page/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 sm:px-6">
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full reload resets live run state */}
-          <a href="/" className="font-display text-lg font-semibold text-navy" aria-label="Hazırız ana sayfa">
-            Hazırız
+          <a href="/" className="font-display text-lg font-semibold text-navy" aria-label="Hoelia ana sayfa">
+            Hoelia
           </a>
           <span aria-hidden className="h-5 w-px bg-line" />
           {thumb ? (

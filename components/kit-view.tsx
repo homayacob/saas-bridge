@@ -111,7 +111,7 @@ export function SiteFooter() {
     <footer className="mx-auto mt-12 max-w-6xl border-t border-line px-4 py-8 text-sm text-muted sm:px-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p>
-          <span className="font-display text-base font-semibold text-navy">Hazırız</span> · Kategori ekipleri için Satış Kiti
+          <span className="font-display text-base font-semibold text-navy">Hoelia</span> · Kategori ekipleri için Satış Kiti · Takım Hazırız
         </p>
         <nav aria-label="Alt bağlantılar" className="flex flex-wrap gap-x-5 gap-y-2">
           <Link href="/formuller" className="underline underline-offset-2 hover:text-navy-2">Formüller</Link>

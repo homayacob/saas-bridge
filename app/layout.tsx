@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { VoiceAssistant } from "@/components/voice-assistant";
 import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
 
@@ -11,7 +12,7 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: "Hazırız · Satış Kiti",
+  title: "Hoelia · Satış Kiti",
   description:
     "Kategori ekipleri için: ürün linkini canlı fiyat, stok ve müşteri sesiyle kaynaklı bir Satış Kiti'ne ve şeffaf bir fiyat kararına çevirir.",
 };
@@ -25,7 +26,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="tr" className={`${inter.variable} ${playfair.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-page text-ink">{children}</body>
+      <body className="min-h-full flex flex-col bg-page text-ink">
+        {children}
+        <VoiceAssistant />
+      </body>
     </html>
   );
 }

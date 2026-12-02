@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const kit = await getKit(id);
   const name = kit?.product?.name;
   return {
-    title: name ? `${name} · Satış Kiti · Hazırız` : "Satış Kiti · Hazırız",
+    title: name ? `${name} · Satış Kiti · Hoelia` : "Satış Kiti · Hoelia",
     description: kit?.copy?.short ?? "Kaynaklı fiyat, stok ve müşteri sesi ile hazırlanmış Satış Kiti.",
     openGraph: kit?.media.sceneUrl || kit?.product?.images?.[0] ? { images: [kit?.media.sceneUrl ?? kit!.product!.images[0]] } : undefined,
   };

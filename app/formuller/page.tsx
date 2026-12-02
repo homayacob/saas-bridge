@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { SiteFooter } from "@/components/kit-view";
 
 export const metadata: Metadata = {
-  title: "Formüller · Hazırız",
+  title: "Formüller · Hoelia",
   description: "Cam kutu fiyat motorunun formülleri: pazar konumu, Bertrand, Edgeworth, farklılaştırma primi, maliyet tabanı ve öneri.",
 };
 
@@ -21,7 +21,7 @@ export default function Formulas() {
     <>
       <header className="border-b border-line bg-page">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link href="/" className="font-display text-xl font-semibold text-navy">Hazırız</Link>
+          <Link href="/" className="font-display text-xl font-semibold text-navy">Hoelia</Link>
           <Link href="/" className="inline-flex min-h-11 items-center text-sm font-medium text-navy-2 hover:underline">Yeni kit</Link>
         </div>
       </header>
